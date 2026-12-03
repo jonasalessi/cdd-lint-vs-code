@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { homedir } from "node:os";
 // No "node:" prefix: VS Code applies its proxy settings to the module that this name loads.
 import { get as httpsGet } from "https";
 import * as vscode from "vscode";
@@ -30,6 +31,7 @@ import { IcpHoverProvider } from "./icp-details/IcpHoverProvider";
 import { registerToggleDetailsCommand } from "./icp-details/toggleDetailsCommand";
 import { installUi, registerInstallBinaryCommand } from "./install/installBinaryCommand";
 import { startInstallation, type InstallFlow } from "./install/installFlow";
+import { removeOldVersions } from "./install/removeOldVersions";
 import { createLogger } from "./logging/logger";
 import {
   createAnalysisNotifications,
@@ -39,6 +41,7 @@ import {
 import { CddStatusItem } from "./status/CddStatusItem";
 import { notifyNoBinary, type InstallPrompt } from "./status/installPrompt";
 import { NotifyOnce } from "./status/notifyOnce";
+import { checkForUpdate, type UpdateFlow, type UpdateMode } from "./update/updateFlow";
 
 export type ExtensionApi = {
   getRecord: (uri: string) => DocumentRecord | undefined;
@@ -59,6 +62,7 @@ type NotificationModules = {
 };
 
 const binaryPathSetting = "cdd.binaryPath";
+const updatesSetting = "cdd.updates";
 
 // The message functions are read at each call, so that an extension-host test can replace them.
 const notificationUi: NotificationUi = {
@@ -100,6 +104,7 @@ export function activate(context: vscode.ExtensionContext): ExtensionApi {
     registerToggleDetailsCommand(detailsVisibility),
     new CddStatusItem({ store, queue }),
   );
+  maintainManagedBinary(context, binaryResolver, logger);
   return {
     getRecord: (uri) => store.get(uri),
     getLineDetails: (document) => detailsDecorations.lineDetailsOf(document),
@@ -135,6 +140,47 @@ function createInstallFlow(
     ui: installUi,
     onInstalled: () => binaryResolver.clearCache("installation-completed"),
   };
+}
+
+// The extension-host tests must not contact github.com, so they start no update check.
+function maintainManagedBinary(
+  context: vscode.ExtensionContext,
+  binaryResolver: BinaryResolver,
+  logger: vscode.LogOutputChannel,
+): void {
+  const storageDir = context.globalStorageUri.fsPath;
+  void removeOldVersions({ storageDir, platform: process.platform, execFile });
+  if (context.extensionMode !== vscode.ExtensionMode.Test) {
+    void checkForUpdate(createUpdateFlow(context, binaryResolver, logger));
+  }
+}
+
+function createUpdateFlow(
+  context: vscode.ExtensionContext,
+  binaryResolver: BinaryResolver,
+  logger: vscode.LogOutputChannel,
+): UpdateFlow {
+  return {
+    storageDir: context.globalStorageUri.fsPath,
+    platform: process.platform,
+    arch: process.arch,
+    httpsGet,
+    execFile,
+    mode: vscode.workspace.getConfiguration().get<UpdateMode>(updatesSetting, "prompt"),
+    homeDir: homedir(),
+    state: context.globalState,
+    now: Date.now,
+    resolveBinaryPath: () => resolvedBinaryPath(binaryResolver),
+    ask: (message, actions) => vscode.window.showInformationMessage(message, ...actions),
+    onUpdated: () => binaryResolver.clearCache("installation-completed"),
+    showInformation: (message) => void vscode.window.showInformationMessage(message),
+    log: (message) => logger.info(message),
+  };
+}
+
+async function resolvedBinaryPath(binaryResolver: BinaryResolver): Promise<string | undefined> {
+  const resolution = await binaryResolver.resolve();
+  return resolution.kind === "resolved" ? resolution.binaryPath : undefined;
 }
 
 function createNotifications(modules: NotificationModules): AnalysisNotifications {
