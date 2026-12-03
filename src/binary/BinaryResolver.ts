@@ -1,5 +1,5 @@
 import { findOnPath } from "./findOnPath";
-import { managedBinaryPath } from "./managedBinaryPath";
+import { managedBinaryCandidates } from "./managedVersions";
 import {
   validateBinary,
   type BinaryFailureClass,
@@ -86,7 +86,7 @@ export class BinaryResolver {
   }
 
   private async discover(): Promise<BinaryResolution> {
-    for (const candidate of this.discoveryCandidates()) {
+    for (const candidate of await this.discoveryCandidates()) {
       const validation = await this.validateCandidate(candidate);
       if (validation.isValid) {
         return { kind: "resolved", binaryPath: validation.binaryPath };
@@ -95,16 +95,19 @@ export class BinaryResolver {
     return { kind: "no-binary" };
   }
 
-  private discoveryCandidates(): Candidate[] {
-    const { platform, storageDir } = this.dependencies;
+  private async discoveryCandidates(): Promise<Candidate[]> {
     return [
       { label: "cdd on PATH", locate: () => this.findOnPath("cdd") },
       { label: "cdd-lint on PATH", locate: () => this.findOnPath("cdd-lint") },
-      {
-        label: "managed binary",
-        locate: () => Promise.resolve(managedBinaryPath({ storageDir, platform })),
-      },
+      ...(await this.managedCandidates()),
     ];
+  }
+
+  // The newest valid version folder wins, so a failed update falls back to the older binary.
+  private async managedCandidates(): Promise<Candidate[]> {
+    const { platform, storageDir } = this.dependencies;
+    const paths = await managedBinaryCandidates({ storageDir, platform });
+    return paths.map((path) => ({ label: "managed binary", locate: () => Promise.resolve(path) }));
   }
 
   private findOnPath(name: string): Promise<string | undefined> {
