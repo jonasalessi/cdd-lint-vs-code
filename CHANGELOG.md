@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0 (not released)
+
+### Changed
+
+- **Breaking:** the managed binary is cdd-lint `v0.4.0`, and the extension accepts a `cdd` binary `v0.2.0` or later. A managed `v0.1.0` binary is no longer used, so the extension asks you to install the managed binary again. (#2)
+
+### Fixed
+
+- The hint for a platform with no prebuilt binary names `go install github.com/jonasalessi/cdd-lint/cmd/cdd@latest`, the entry point of cdd-lint from `v0.3.0`. (#2)
+
 ## 0.1.0 (2026-10-18)
 
 The first version.

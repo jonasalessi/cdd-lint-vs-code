@@ -38,7 +38,7 @@ describe("validateBinary", () => {
     expect(await validateWith(validResponse)).toEqual({
       isValid: true,
       binaryPath,
-      versionToken: "v0.1.0",
+      versionToken: "v0.4.0",
       isDevBuild: false,
     });
   });
@@ -81,7 +81,7 @@ describe("validateBinary", () => {
         "the output is too large",
         { error: { code: "ERR_CHILD_PROCESS_STDIO_MAXBUFFER" } },
       ],
-      ["unsupported-version", "the release is earlier than v0.1.0", { stdout: "cdd v0.0.9\n" }],
+      ["unsupported-version", "the release is earlier than v0.2.0", { stdout: "cdd v0.1.0\n" }],
     ] as const)("gives %s when %s", async (failureClass, _case, response) => {
       expect(await validateWith(response)).toEqual({ isValid: false, failureClass });
     });
@@ -103,7 +103,7 @@ describe("validateBinary", () => {
 
     function createScript(name: string, mode: number): string {
       const scriptPath = join(directory, name);
-      writeFileSync(scriptPath, "#!/bin/sh\necho 'cdd v0.1.0 (script)'\n");
+      writeFileSync(scriptPath, "#!/bin/sh\necho 'cdd v0.4.0 (script)'\n");
       chmodSync(scriptPath, mode);
       return scriptPath;
     }
