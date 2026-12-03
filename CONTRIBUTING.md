@@ -174,6 +174,14 @@ The extension-host tests open VS Code windows. Do not use the keyboard or the mo
 - Keep one responsibility in each file. The folders in `src/` are feature-based.
 - Import `vscode` only in the adapter files that `eslint.config.mjs` lists. Put all decision logic in the other files, so that unit tests cover it.
 - The extension never calculates ICP. The `cdd` binary is the only source of the scores.
+- Keep the hand-kept lists equal. `pinnedAssets` in `src/binary/pinnedRelease.ts` must equal `assets` in `scripts/fetch-cdd.mjs`. A file added to the VSIX goes in both `.vscodeignore` and `allowedFiles` of `scripts/check-vsix.mjs`.
+- When you move the pinned cdd-lint release (`pinnedVersion`), update both asset tables, the SHA-256 values and the version in `README.md`. Run the contract tests first.
+- A change to how the extension reads `cdd check <file> --all --explain --format json` or `cdd version` needs a contract test in `contract/` that runs the real binary.
+- A new setting or command in `package.json` gets a description in `README.md` (Configuration) and a line in `CHANGELOG.md`.
+- The settings `cdd.*`, the command IDs and the capabilities in `package.json` keep their names and scopes. If one changes, mark the change **Breaking** in `CHANGELOG.md`.
+- `@types/vscode` stays equal to `engines.vscode` (now `1.90.0`). `vsce` refuses a VSIX whose `@types/vscode` is newer than the engine. Move both together, and only on purpose.
+- Tests pass fakes as functions (`src/binary/execFileFake.ts`, `src/install/httpsGetFake.ts`). Do not add a mocking library. A test uses the network only when `CDD_NETWORK_TESTS` is `1`.
+- Each change adds one line under the `## X.Y.Z (not released)` heading of `CHANGELOG.md`, in the category that names its impact.
 
 ## Pull requests
 

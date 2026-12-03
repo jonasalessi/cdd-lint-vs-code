@@ -6,6 +6,7 @@
 #   pipeline.sh              audit and resolve every open PR and issue
 #   pipeline.sh 12           only issue 12
 #   pipeline.sh 12 release   issue 12, then cut a release
+#   pipeline.sh pr-audit 42  only one mode, here an audit of PR 42
 #
 # PIPELINE_PERMISSION_MODE picks how tool calls are approved (default: auto).
 # PIPELINE_CLAUDE_FLAGS appends flags to the claude invocation.
