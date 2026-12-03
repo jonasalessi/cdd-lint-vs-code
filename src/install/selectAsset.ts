@@ -1,4 +1,9 @@
-import { pinnedAssets, pinnedReleaseUrl, type PinnedAsset } from "../binary/pinnedRelease";
+import {
+  pinnedAssets,
+  pinnedReleaseUrl,
+  pinnedVersion,
+  type PinnedAsset,
+} from "../binary/pinnedRelease";
 
 export type InstallHost = {
   platform: NodeJS.Platform;
@@ -7,14 +12,15 @@ export type InstallHost = {
 
 export type AssetTable = Readonly<Record<string, PinnedAsset>>;
 
-export type InstallAsset = PinnedAsset & { url: string };
+// `version` is the tag of the release, and the name of its folder in <storageDir>/bin.
+export type InstallAsset = PinnedAsset & { url: string; version: string };
 
 export function selectAsset(
   host: InstallHost,
   assets: AssetTable = pinnedAssets,
 ): InstallAsset | undefined {
   const asset = assets[hostKeyOf(host)];
-  return asset && { ...asset, url: `${pinnedReleaseUrl}/${asset.name}` };
+  return asset && { ...asset, url: `${pinnedReleaseUrl}/${asset.name}`, version: pinnedVersion };
 }
 
 export function noAssetMessage(host: InstallHost): string {

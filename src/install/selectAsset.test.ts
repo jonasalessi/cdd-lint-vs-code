@@ -42,6 +42,7 @@ describe("selectAsset", () => {
       name,
       sha256,
       url: `${releaseUrl}/${name}`,
+      version: "v0.4.0",
     });
   });
 
@@ -60,6 +61,7 @@ describe("selectAsset", () => {
       name: "test.tar.gz",
       sha256: "abc",
       url: `${releaseUrl}/test.tar.gz`,
+      version: "v0.4.0",
     });
   });
 });
