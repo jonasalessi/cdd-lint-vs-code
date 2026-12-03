@@ -1,6 +1,6 @@
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { BinaryResolver, type CacheClearCause } from "./BinaryResolver";
 import {
@@ -115,6 +115,22 @@ describe("BinaryResolver", () => {
         binaryPath: managedPath,
       });
       expect(startedFiles()).toEqual([managedPath]);
+    });
+
+    it("uses the newest valid version folder of the managed binary", async () => {
+      rmSync(cddOnPath);
+      rmSync(cddLintOnPath);
+      const location = { storageDir, platform: hostPlatform };
+      const brokenUpdate = managedBinaryPath(location, "v0.4.2");
+      const update = managedBinaryPath(location, "v0.4.1");
+      [brokenUpdate, update, managedPath].forEach((path) =>
+        mkdirSync(dirname(path), { recursive: true }),
+      );
+      fake.respond(brokenUpdate, exitOneResponse);
+      fake.respond(update, validResponse);
+
+      expect(await createResolver().resolve()).toEqual({ kind: "resolved", binaryPath: update });
+      expect(startedFiles()).toEqual([brokenUpdate, update]);
     });
 
     it("tries the three automatic candidates in order when each one is invalid", async () => {
