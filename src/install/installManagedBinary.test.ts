@@ -10,6 +10,7 @@ import {
   binaryContent,
   cdnUrl,
   everyBinaryIsValid,
+  existingBinaryIsValid,
   goodTarEntries,
   goodZipEntries,
   noBinaryIsValid,
@@ -111,9 +112,8 @@ describe("installManagedBinary", () => {
       expect(mode & 0o777).toBe(0o755);
     });
 
-    it("removes the other directories of bin/ and replaces an invalid managed binary", async () => {
+    it("requirement 9: keeps the other folders of bin/ and replaces an invalid managed binary", async () => {
       await writeExistingStorage();
-      await writeStorageFile(storageDir, "bin/v0.0.8/nested/cdd", "oldest");
       await writeStorageFile(storageDir, "bin/notes.txt", "a file, not a directory");
 
       const { outcome } = await install(serveTarGz(goodTarEntries));
@@ -122,6 +122,41 @@ describe("installManagedBinary", () => {
       expect(await storageContentOf(storageDir)).toEqual({
         "bin/": "",
         "bin/notes.txt": "a file, not a directory",
+        "bin/v0.0.9/": "",
+        "bin/v0.0.9/cdd": "older managed binary",
+        "bin/v0.4.0/": "",
+        "bin/v0.4.0/cdd": binaryContent,
+      });
+    });
+
+    it("installs the asset into the folder of its version", async () => {
+      const served = serveTarGz(goodTarEntries);
+      const asset = { ...served.asset, version: "v0.4.1" };
+
+      const { outcome } = await install({ ...served, asset });
+
+      expect(outcome).toEqual({ kind: "installed" });
+      expect(await storageContentOf(storageDir)).toEqual({
+        "bin/": "",
+        "bin/v0.4.1/": "",
+        "bin/v0.4.1/cdd": binaryContent,
+      });
+    });
+
+    it("requirement 6: two installations at the same time leave one working binary", async () => {
+      const served = serveTarGz(goodTarEntries);
+
+      const installations = await Promise.all([
+        install(served, { execFile: existingBinaryIsValid }),
+        install(served, { execFile: existingBinaryIsValid }),
+      ]);
+
+      expect(installations.map(({ outcome }) => outcome)).toEqual([
+        { kind: "installed" },
+        { kind: "installed" },
+      ]);
+      expect(await storageContentOf(storageDir)).toEqual({
+        "bin/": "",
         "bin/v0.4.0/": "",
         "bin/v0.4.0/cdd": binaryContent,
       });

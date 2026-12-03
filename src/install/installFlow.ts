@@ -1,6 +1,5 @@
-import { managedBinaryPath } from "../binary/managedBinaryPath";
+import { newestValidManagedBinary } from "../binary/managedVersions";
 import { pinnedVersion } from "../binary/pinnedRelease";
-import { validateBinary } from "../binary/validateBinary";
 import type { DownloadProgress } from "./downloadAsset";
 import {
   installManagedBinary,
@@ -37,7 +36,6 @@ export const retryAction = "Retry";
 export const selectBinaryAction = "Select Binary";
 
 export const approvalQuestion = `Download and install CDD ${pinnedVersion} from github.com?`;
-export const alreadyInstalledMessage = `CDD ${pinnedVersion} is already installed.`;
 export const installedMessage = `CDD ${pinnedVersion} is installed.`;
 export const progressTitle = `Installing CDD ${pinnedVersion}`;
 
@@ -45,10 +43,8 @@ export const progressTitle = `Installing CDD ${pinnedVersion}`;
 export async function runInstallCommand(flow: InstallFlow): Promise<void> {
   if (selectAsset(flow, flow.assets) === undefined) {
     flow.ui.showWarning(noAssetMessage(flow));
-  } else if (await hasValidManagedBinary(flow)) {
-    flow.ui.showInformation(alreadyInstalledMessage);
   } else {
-    await installAfterApproval(flow);
+    await installUnlessInstalled(flow);
   }
 }
 
@@ -66,9 +62,18 @@ export function failureMessage(reason: string): string {
   return `CDD ${pinnedVersion} was not installed. ${reason}`;
 }
 
-async function hasValidManagedBinary(flow: InstallFlow): Promise<boolean> {
-  const validation = await validateBinary(managedBinaryPath(flow), flow.execFile);
-  return validation.isValid;
+export function alreadyInstalledMessage(version: string): string {
+  return `CDD ${version} is already installed.`;
+}
+
+// An update can be newer than the pinned version. Any valid managed binary counts.
+async function installUnlessInstalled(flow: InstallFlow): Promise<void> {
+  const managed = await newestValidManagedBinary(flow);
+  if (managed === undefined) {
+    await installAfterApproval(flow);
+  } else {
+    flow.ui.showInformation(alreadyInstalledMessage(managed.version.tag));
+  }
 }
 
 async function installAfterApproval(flow: InstallFlow): Promise<void> {
