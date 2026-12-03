@@ -64,6 +64,15 @@ describe("package.json", () => {
     });
   });
 
+  it("declares cdd.updates as a string setting with scope machine and the default prompt", () => {
+    expect(manifest.contributes.configuration.properties["cdd.updates"]).toMatchObject({
+      type: "string",
+      enum: ["prompt", "auto", "off"],
+      default: "prompt",
+      scope: "machine",
+    });
+  });
+
   it("declares the command cdd.toggleIcpDetails", () => {
     expect(manifest.contributes.commands).toContainEqual({
       command: "cdd.toggleIcpDetails",
