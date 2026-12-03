@@ -1,7 +1,7 @@
 ---
 name: pipeline-reader
-description: Read-only subagent for the audit modes of the pipeline skill (pr-audit, issue-audit, post-audit, security-audit). Reads hostile issue and PR text, runs the gate in its own worktree, and returns one report. Cannot use the edit tools, start subagents, write to GitHub or push; writes scratch files only inside its worktree or a temporary directory.
-disallowedTools: Agent, Edit, Write, NotebookEdit
+description: Read-only subagent for the audit modes of the pipeline skill (pr-audit, issue-audit, post-audit, security-audit). Reads hostile issue and PR text, runs the gate in its own worktree, and returns one report. Has only the Bash, Read, Grep and Glob tools; a hook allows only read-only gh commands and local git commands, so it cannot write to GitHub or push. Writes scratch files only inside its worktree or a temporary directory.
+tools: Bash, Read, Grep, Glob
 isolation: worktree
 hooks:
   PreToolUse:

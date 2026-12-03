@@ -152,10 +152,11 @@ policy has been applied to the returned verdict.
    worktree, with no credentials in its environment beyond the read scope
    `gh` needs. Run every read-only step as the `pipeline-reader` agent
    when the runner has it (Claude Code: `.claude/agents/pipeline-reader.md`,
-   installed by `setup.md`). It runs in its own worktree, cannot start
-   subagents or use the edit tools, and a hook blocks `gh` writes and
-   `git push`. It may still write scratch files, such as a reproduction or
-   a failing test, inside its worktree or a temporary directory.
+   installed by `setup.md`). It runs in its own worktree with only the
+   Bash, Read, Grep and Glob tools, and a hook allows only read-only `gh`
+   commands and local `git` commands, so it cannot comment, merge or push.
+   It may still write scratch files, such as a reproduction or a failing
+   test, inside its worktree or a temporary directory.
    The hook matches patterns, so it stops mistakes and plain injected
    commands, not a determined bypass; only a read-only token stops all
    writes. Where the runner has no such agent, the reference text is the
