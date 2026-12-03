@@ -1,0 +1,247 @@
+import { createHash } from "node:crypto";
+import { EventEmitter } from "node:events";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { ExecFileFunction } from "../binary/validateBinary";
+import { buildTarGz } from "../install/archiveFixtures";
+import type { HttpsGetFunction } from "../install/downloadAsset";
+import { createHttpsGetFake, type FakeRoute } from "../install/httpsGetFake";
+import {
+  binaryContent,
+  existingBinaryIsValid,
+  goodTarEntries,
+  noBinaryIsValid,
+  storageContentOf,
+  writeStorageFile,
+} from "../install/installTestSupport";
+import { latestReleaseUrl } from "./latestReleaseTag";
+import { checksumsUrlOf } from "./updateAssetOf";
+import { checkForUpdate, skippedTagKey, type UpdateFlow, type UpdateMode } from "./updateFlow";
+
+type Ask = { message: string; actions: string[] };
+
+type FlowOptions = {
+  mode?: UpdateMode;
+  answer?: string;
+  binaryPath?: string;
+  execFile?: ExecFileFunction;
+  httpsGet?: HttpsGetFunction;
+};
+
+const assetName = "cdd_0.4.1_linux_amd64.tar.gz";
+const assetUrl = `https://github.com/jonasalessi/cdd-lint/releases/download/v0.4.1/${assetName}`;
+const archive = buildTarGz(goodTarEntries);
+const archiveSha256 = createHash("sha256").update(archive).digest("hex");
+const tagLocation = (tag: string) => `https://github.com/jonasalessi/cdd-lint/releases/tag/${tag}`;
+
+function releaseRoutes(sha256 = archiveSha256): Record<string, FakeRoute> {
+  return {
+    [latestReleaseUrl]: { status: 302, location: tagLocation("v0.4.1") },
+    [checksumsUrlOf("v0.4.1")]: { status: 200, body: Buffer.from(`${sha256}  ${assetName}\n`) },
+    [assetUrl]: { status: 200, body: archive },
+  };
+}
+
+const notStagedBinaryIsValid: ExecFileFunction = (file, args, options, callback) =>
+  (file.includes("staging-") ? noBinaryIsValid : existingBinaryIsValid)(
+    file,
+    args,
+    options,
+    callback,
+  );
+
+describe("checkForUpdate", () => {
+  let tempDir: string;
+  let storageDir: string;
+  let managedPath: string;
+  let routes: Record<string, FakeRoute>;
+  let requestedUrls: string[];
+  let storedValues: Map<string, unknown>;
+  let asks: Ask[];
+  let informations: string[];
+  let logLines: string[];
+  let updatedEvents: number;
+  let executedFiles: string[];
+
+  beforeEach(async () => {
+    tempDir = await mkdtemp(join(tmpdir(), "cdd-update-"));
+    storageDir = join(tempDir, "globalStorage");
+    managedPath = join(storageDir, "bin", "v0.4.0", "cdd");
+    await writeStorageFile(storageDir, "bin/v0.4.0/cdd", "pinned binary");
+    routes = releaseRoutes();
+    requestedUrls = [];
+    storedValues = new Map();
+    asks = [];
+    informations = [];
+    logLines = [];
+    updatedEvents = 0;
+    executedFiles = [];
+  });
+
+  afterEach(() => rm(tempDir, { recursive: true, force: true }));
+
+  function flowWith(options: FlowOptions = {}): UpdateFlow {
+    const fake = createHttpsGetFake(routes);
+    requestedUrls = fake.requestedUrls;
+    const execFile = options.execFile ?? existingBinaryIsValid;
+    return {
+      storageDir,
+      platform: "linux",
+      arch: "x64",
+      httpsGet: options.httpsGet ?? fake.httpsGet,
+      execFile: (file, args, runOptions, callback) => {
+        executedFiles.push(file);
+        return execFile(file, args, runOptions, callback);
+      },
+      mode: options.mode ?? "prompt",
+      homeDir: join(tempDir, "home"),
+      state: {
+        get: (key) => storedValues.get(key),
+        update: (key, value) => Promise.resolve(void storedValues.set(key, value)),
+      },
+      now: () => 1_000,
+      resolveBinaryPath: () => Promise.resolve(options.binaryPath ?? managedPath),
+      ask: (message, actions) => {
+        asks.push({ message, actions });
+        return Promise.resolve(options.answer);
+      },
+      onUpdated: () => void (updatedEvents += 1),
+      showInformation: (message) => void informations.push(message),
+      log: (message) => void logLines.push(message),
+    };
+  }
+
+  async function expectNoUpdate(): Promise<void> {
+    expect(asks).toEqual([]);
+    expect(informations).toEqual([]);
+    expect(updatedEvents).toBe(0);
+    expect(await storageContentOf(join(storageDir, "bin"))).toEqual({
+      "v0.4.0/": "",
+      "v0.4.0/cdd": "pinned binary",
+    });
+  }
+
+  it("requirement 1: sends no request when cdd.updates is off", async () => {
+    await checkForUpdate(flowWith({ mode: "off" }));
+
+    expect(requestedUrls).toEqual([]);
+    expect(storedValues.size).toBe(0);
+    await expectNoUpdate();
+  });
+
+  it("requirement 3: offers a later release with the actions Update and Skip this version", async () => {
+    await checkForUpdate(flowWith());
+
+    expect(asks).toEqual([
+      { message: "CDD v0.4.1 is available.", actions: ["Update", "Skip this version"] },
+    ]);
+    expect(requestedUrls).toEqual([latestReleaseUrl]);
+  });
+
+  it("requirement 3: shows nothing for a release out of the supported range", async () => {
+    routes[latestReleaseUrl] = { status: 302, location: tagLocation("v0.5.0") };
+
+    await checkForUpdate(flowWith());
+
+    await expectNoUpdate();
+  });
+
+  it("installs the release into its own folder after Update, and keeps the old folder", async () => {
+    await checkForUpdate(flowWith({ answer: "Update" }));
+
+    expect(updatedEvents).toBe(1);
+    expect(informations).toEqual(["CDD v0.4.1 is installed."]);
+    expect(await storageContentOf(join(storageDir, "bin"))).toEqual({
+      "v0.4.0/": "",
+      "v0.4.0/cdd": "pinned binary",
+      "v0.4.1/": "",
+      "v0.4.1/cdd": binaryContent,
+    });
+  });
+
+  it("installs with no question in the auto mode", async () => {
+    await checkForUpdate(flowWith({ mode: "auto" }));
+
+    expect(asks).toEqual([]);
+    expect(updatedEvents).toBe(1);
+  });
+
+  it("requirement 4: Skip this version stops the offer of that version", async () => {
+    await checkForUpdate(flowWith({ answer: "Skip this version" }));
+    expect(storedValues.get(skippedTagKey)).toBe("v0.4.1");
+    asks = [];
+
+    await checkForUpdate(flowWith());
+
+    await expectNoUpdate();
+  });
+
+  it("requirement 5: checks the SHA-256 before the extraction and runs no staged binary", async () => {
+    routes = releaseRoutes("0".repeat(64));
+
+    await checkForUpdate(flowWith({ mode: "auto" }));
+
+    await expectNoUpdate();
+    expect(executedFiles.filter((file) => file.includes("staging-"))).toEqual([]);
+    expect(logLines).toEqual([
+      `CDD v0.4.1 was not installed: The SHA-256 of ${assetName} is not equal to the expected value.`,
+    ]);
+  });
+
+  it("requirement 5: does not switch to a new binary whose cdd version fails", async () => {
+    await checkForUpdate(flowWith({ mode: "auto", execFile: notStagedBinaryIsValid }));
+
+    await expectNoUpdate();
+    expect(executedFiles.filter((file) => file.includes("staging-"))).toHaveLength(1);
+  });
+
+  it.each([
+    ["the checksums file", checksumsUrlOf("v0.4.1")],
+    ["the archive", assetUrl],
+  ])("requirement 7: keeps the binary and shows nothing when %s fails", async (_file, url) => {
+    routes[url] = { status: 404 };
+
+    await checkForUpdate(flowWith({ mode: "auto" }));
+
+    await expectNoUpdate();
+    expect(logLines).toHaveLength(1);
+  });
+
+  it("requirement 7: keeps the current binary and shows nothing with no network", async () => {
+    const noNetwork: HttpsGetFunction = () => {
+      const request = new EventEmitter();
+      setImmediate(() => request.emit("error", new Error("getaddrinfo ENOTFOUND github.com")));
+      return request;
+    };
+
+    await checkForUpdate(flowWith({ httpsGet: noNetwork }));
+
+    await expectNoUpdate();
+    expect(logLines).toEqual(["The update check failed: getaddrinfo ENOTFOUND github.com"]);
+  });
+
+  it("requirement 10: never replaces a binary from PATH and names its upgrade command", async () => {
+    const brewBinary = join(tempDir, "opt", "homebrew", "bin", "cdd");
+    await writeStorageFile(tempDir, "opt/homebrew/bin/cdd", "Homebrew binary");
+
+    await checkForUpdate(flowWith({ mode: "auto", binaryPath: brewBinary, answer: "Update" }));
+
+    expect(asks).toEqual([
+      {
+        message: "CDD v0.4.1 is available. Upgrade it with `brew upgrade cdd`.",
+        actions: ["Skip this version"],
+      },
+    ]);
+    expect(requestedUrls).toEqual([latestReleaseUrl]);
+    expect(updatedEvents).toBe(0);
+  });
+
+  it("checks nothing when no valid binary is in use", async () => {
+    await checkForUpdate(flowWith({ binaryPath: join(tempDir, "missing", "cdd") }));
+
+    expect(requestedUrls).toEqual([]);
+    await expectNoUpdate();
+  });
+});
