@@ -7,3 +7,5 @@ initial-plan.md
 initial-plan-v2.md
 e2e/workspace/
 contract/fixtures/
+.agents/
+.claude/
