@@ -5,7 +5,11 @@ export type PinnedAsset = {
 
 export const pinnedVersion = "v0.4.0";
 
-export const pinnedReleaseUrl = `https://github.com/jonasalessi/cdd-lint/releases/download/${pinnedVersion}`;
+export const pinnedReleaseUrl = releaseDownloadUrl(pinnedVersion);
+
+export function releaseDownloadUrl(version: string): string {
+  return `https://github.com/jonasalessi/cdd-lint/releases/download/${version}`;
+}
 
 // Keys are `${process.platform}-${process.arch}`. Keep the values equal to scripts/fetch-cdd.mjs.
 export const pinnedAssets: Readonly<Record<string, PinnedAsset>> = {
