@@ -1,30 +1,21 @@
 #!/usr/bin/env bash
-# PreToolUse hook of the pipeline-reader subagent. Blocks Bash commands that
-# write to GitHub or push. It matches patterns, so it stops mistakes and plain
-# injected commands; it is not a sandbox. Input it cannot read is blocked.
+# PreToolUse hook of the pipeline-reader subagent. Allows only read-only gh
+# commands and local git commands; every other gh or git call is blocked.
+# It reads words, so it stops mistakes and plain injected commands; it is not
+# a sandbox: indirection such as eval or a variable that holds the command
+# passes. Input it cannot read, and any error of the guard itself, block.
 #
-# A command word matches anywhere in a segment, after a prefix such as sudo,
-# env, VAR=value, a path or a quote, so a quoted mention also blocks.
+# A gh or git word is checked anywhere in a segment, after a prefix such as
+# sudo, env, a path or a quote, so a mention such as `grep gh` also blocks.
 set -euo pipefail
+trap '[[ $? -eq 0 ]] || exit 2' EXIT
 
-WORD_START='(^|[^[:alnum:]_.-])([^[:space:]]*/)?'
-ARGS='([[:space:]]+[^[:space:]|;&]+)*[[:space:]]+'
-VERB_END='([^[:alnum:]_-]|$)'
-GH="${WORD_START}gh${ARGS}"
-GIT="${WORD_START}git${ARGS}"
-
-WRITE_PATTERNS=(
-  "${GH}(pr|issue)${ARGS}(merge|comment|review|edit|close|reopen|create|ready|lock|unlock|delete|transfer|pin|unpin|develop|update-branch)${VERB_END}"
-  "${GH}label${ARGS}(create|edit|delete|clone)${VERB_END}"
-  "${GH}release${ARGS}(create|edit|delete|upload|delete-asset)${VERB_END}"
-  "${GH}workflow${ARGS}(run|enable|disable)${VERB_END}"
-  "${GH}run${ARGS}(cancel|rerun|delete)${VERB_END}"
-  "${GH}repo${ARGS}(create|edit|delete|archive|rename|fork|sync|set-default)${VERB_END}"
-  "${GH}(secret|variable)${ARGS}(set|delete)${VERB_END}"
-)
+GH_READ_GROUPS=' search status version help --version --help '
+GH_READ_COMMANDS=' pr:view pr:diff pr:list pr:checks pr:status issue:view issue:list issue:status run:view run:list run:watch workflow:view workflow:list release:view release:list repo:view label:list cache:list ruleset:view ruleset:list auth:status '
+GIT_LOCAL_COMMANDS=' status diff log show rev-parse rev-list fetch pull worktree switch checkout branch merge-base ls-files ls-tree ls-remote grep blame cat-file describe tag for-each-ref shortlog stash add commit merge rebase reset restore clean apply cherry-pick revert remote config init clone show-ref symbolic-ref name-rev diff-tree diff-index format-patch range-diff check-ignore check-attr var help version count-objects reflog notes mv rm '
 
 block() {
-  echo "Blocked: $1" >&2
+  echo "Blocked: $1. pipeline-reader is read-only: report the action instead of running it" >&2
   exit 2
 }
 
@@ -32,37 +23,102 @@ read_command() {
   jq -er '.tool_input.command // ""' | perl -0pe 's/\\\n//g'
 }
 
+remove_quotes() {
+  tr -d "'\"\\\\" <<<"$1"
+}
+
 split_segments() {
-  perl -pe 's/\|\||&&|[;|&]/\n/g' <<<"$1"
+  perl -pe 's/\|\||&&|[;|&()`]/\n/g' <<<"$1"
 }
 
-matches_write_pattern() {
-  local pattern
-  for pattern in "${WRITE_PATTERNS[@]}"; do
-    grep -qE "$pattern" <<<"$1" && return 0
+remove_comment() {
+  sed -E 's/(^|[[:space:]])#.*$//' <<<"$1"
+}
+
+require_get() {
+  local method
+  method=$(tr '[:lower:]' '[:upper:]' <<<"$1")
+  [[ "$method" == GET ]] || block "gh api with method '$1'"
+}
+
+check_api_short_flags() {
+  local letters="$1" next="$2" letter
+  while [[ -n "$letters" ]]; do
+    letter="${letters:0:1}"
+    letters="${letters:1}"
+    case "$letter" in
+      f | F) block "gh api with a request field" ;;
+      X) require_get "${letters:-$next}" && return 0 ;;
+      H | q | t | p) return 0 ;;
+    esac
   done
-  return 1
 }
 
-is_git_push() {
-  grep -qE "${GIT}push${VERB_END}" <<<"$1" &&
-    ! grep -qE "${GIT}stash${ARGS}push${VERB_END}" <<<"$1"
+check_gh_api() {
+  while (($#)); do
+    case "$1" in
+      *graphql*) block "gh api graphql" ;;
+      --input* | --field* | --raw-field*) block "gh api with a request body" ;;
+      --method=*) require_get "${1#--method=}" ;;
+      --method | -X) require_get "${2:-}" && shift ;;
+      --*) ;;
+      -*) check_api_short_flags "${1#-}" "${2:-}" ;;
+    esac
+    shift
+  done
 }
 
-is_api_write() {
-  local segment="$1"
-  grep -qE "${GH}api${VERB_END}" <<<"$segment" || return 1
-  grep -qiE '(-X|--method)[[:space:]=]*(POST|PUT|PATCH|DELETE)' <<<"$segment" && return 0
-  grep -qE '[[:space:]]graphql([^[:alnum:]_-]|$)' <<<"$segment" && {
-    grep -qi 'mutation' <<<"$segment"
-    return
-  }
-  grep -qiE '(-X|--method)[[:space:]=]*GET([^[:alnum:]]|$)' <<<"$segment" && return 1
-  grep -qE '[[:space:]](-f|-F|--field|--raw-field|--input)([[:space:]=]|$)' <<<"$segment"
+check_gh() {
+  local group="${1:-}" action="${2:-}"
+  if [[ "$group" == api ]]; then
+    shift
+    check_gh_api "$@"
+  elif [[ -n "$group" && "$GH_READ_GROUPS" != *" $group "* && "$GH_READ_COMMANDS" != *" $group:$action "* ]]; then
+    block "gh $group $action is not a read-only gh command"
+  fi
 }
 
-is_write() {
-  matches_write_pattern "$1" || is_git_push "$1" || is_api_write "$1"
+reject_alias() {
+  [[ "$1" != *alias.* ]] || block "a git alias definition"
+}
+
+count_git_options() {
+  local count=0
+  while [[ "${1:-}" == -* ]]; do
+    case "$1" in
+      -c | -C | --git-dir | --work-tree | --namespace | --config-env) count=$((count + 1)) && shift ;;
+    esac
+    count=$((count + 1))
+    shift
+  done
+  echo "$count"
+}
+
+check_git() {
+  local argument options command
+  for argument in "$@"; do
+    reject_alias "$argument"
+  done
+  options=$(count_git_options "$@")
+  command="${*:options+1:1}"
+  [[ -z "$command" || "$GIT_LOCAL_COMMANDS" == *" $command "* ]] || block "git $command is not a local git command"
+}
+
+check_word() {
+  local name="${1##*/}"
+  shift
+  case "$name" in
+    gh) check_gh "$@" ;;
+    git) check_git "$@" ;;
+  esac
+}
+
+check_segment() {
+  local words index
+  read -ra words <<<"$(remove_comment "$1")"
+  for ((index = 0; index < ${#words[@]}; index++)); do
+    check_word "${words[@]:index}"
+  done
 }
 
 main() {
@@ -70,9 +126,8 @@ main() {
   local command segment
   command=$(read_command) || block "the hook input is not readable JSON"
   while IFS= read -r segment; do
-    is_write "$segment" && block "pipeline-reader is read-only: report the action instead of running it"
-  done < <(split_segments "$command")
-  exit 0
+    check_segment "$segment"
+  done < <(split_segments "$(remove_quotes "$command")")
 }
 
 main
