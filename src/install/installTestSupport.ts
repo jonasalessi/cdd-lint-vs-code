@@ -15,10 +15,10 @@ export type ServedArchive = {
   routes: Record<string, FakeRoute>;
 };
 
-export const binaryContent = "#!/bin/sh\necho cdd v0.1.0\n";
+export const binaryContent = "#!/bin/sh\necho cdd v0.4.0\n";
 export const cdnUrl = "https://release-assets.githubusercontent.com/asset?token=1";
 
-const releaseUrl = "https://github.com/jonasalessi/cdd-lint/releases/download/v0.1.0";
+const releaseUrl = "https://github.com/jonasalessi/cdd-lint/releases/download/v0.4.0";
 
 export const goodTarEntries: ArchiveEntry[] = [
   { name: "./cdd", content: binaryContent },

@@ -7,7 +7,7 @@ type ReleaseNumbers = [number, number, number];
 
 const versionLinePattern = /^cdd (\S+)( .*)?$/;
 const releaseTokenPattern = /^v(\d+)\.(\d+)\.(\d+)/;
-const minimumRelease: ReleaseNumbers = [0, 1, 0];
+const minimumRelease: ReleaseNumbers = [0, 2, 0];
 
 export function parseCddVersion(stdout: string): CddVersion {
   const firstLine = stdout.split(/\r?\n/)[0] ?? "";

@@ -1,38 +1,38 @@
 import { describe, expect, it } from "vitest";
 import { noAssetMessage, selectAsset } from "./selectAsset";
 
-const releaseUrl = "https://github.com/jonasalessi/cdd-lint/releases/download/v0.1.0";
+const releaseUrl = "https://github.com/jonasalessi/cdd-lint/releases/download/v0.4.0";
 
 const rows = [
   {
     platform: "darwin",
     arch: "x64",
-    name: "cdd_v0.1.0_darwin_amd64.tar.gz",
-    sha256: "78fb6ad260e76da2f6fa147858712268c3fd8128fb491de11b887a10e633ba75",
+    name: "cdd_0.4.0_darwin_amd64.tar.gz",
+    sha256: "87deb86562e1283d17306b283f396cfe5701347e9b6e1296cddd8b469c66ef48",
   },
   {
     platform: "darwin",
     arch: "arm64",
-    name: "cdd_v0.1.0_darwin_arm64.tar.gz",
-    sha256: "b82b1c0aa7498a103a2bf30cd15aec640f9fb4c62ff5b834610c787c76886bc3",
+    name: "cdd_0.4.0_darwin_arm64.tar.gz",
+    sha256: "df2774a049ebe0ce79208253c1d16731c265e986a9a4b6a7e74829ff7d85f823",
   },
   {
     platform: "linux",
     arch: "x64",
-    name: "cdd_v0.1.0_linux_amd64.tar.gz",
-    sha256: "e0d258fc3891a04b2052ebbeee4ebbb9e9889e658d4fff45634715c9c3b6f715",
+    name: "cdd_0.4.0_linux_amd64.tar.gz",
+    sha256: "070e5c0b943a6198d3d900e0771066b7802b28d47b7cc179d0a407e69598b14c",
   },
   {
     platform: "linux",
     arch: "arm64",
-    name: "cdd_v0.1.0_linux_arm64.tar.gz",
-    sha256: "e3438b1938d0ddd726e9733eafb5f3d4edc6fe5081751f412e6ad84db1a8193f",
+    name: "cdd_0.4.0_linux_arm64.tar.gz",
+    sha256: "6a948574b0d8fb83a94839f4d964d85427b1ad7e6d85925e01bc126276bd3702",
   },
   {
     platform: "win32",
     arch: "x64",
-    name: "cdd_v0.1.0_windows_amd64.zip",
-    sha256: "f91850567973bba4a5aa8ce39f812cedee9a76c6699d55bfd3570ce1515fcc91",
+    name: "cdd_0.4.0_windows_amd64.zip",
+    sha256: "70e4299bf2cac326c116522eab260c411f97a015892df1c891096aa8f0c1931a",
   },
 ] as const;
 
@@ -67,7 +67,7 @@ describe("selectAsset", () => {
 describe("noAssetMessage", () => {
   it("names the platform and the architecture", () => {
     expect(noAssetMessage({ platform: "win32", arch: "arm64" })).toBe(
-      'No prebuilt CDD binary exists for win32-arm64. Install it with "go install github.com/jonasalessi/cdd-lint@latest", then run "CDD: Select Binary".',
+      'No prebuilt CDD binary exists for win32-arm64. Install it with "go install github.com/jonasalessi/cdd-lint/cmd/cdd@latest", then run "CDD: Select Binary".',
     );
   });
 });

@@ -20,7 +20,7 @@ export type ExecFileFake = {
   respond: (file: string, response: FakeResponse) => void;
 };
 
-export const validVersionOutput = "cdd v0.1.0 (8646c46, 2026-09-24T19:55:54Z)\n";
+export const validVersionOutput = "cdd v0.4.0 (59212fc, 2026-12-03T21:57:07Z)\n";
 
 export const validResponse: FakeResponse = { stdout: validVersionOutput };
 export const notFoundResponse: FakeResponse = { error: { code: "ENOENT" } };

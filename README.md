@@ -27,7 +27,7 @@ Supported languages: Go, Java, Kotlin and TypeScript (`.go`, `.java`, `.kt`, `.t
 5. Hover over a score to see its metrics.
 6. Open the Problems panel to see the code units that are over their limit.
 
-If the extension finds no `cdd` binary, it shows the notification `CDD binary not found. Install CDD v0.1.0 from github.com?`. Select `Install`, and the scores appear when the installation completes.
+If the extension finds no `cdd` binary, it shows the notification `CDD binary not found. Install CDD v0.4.0 from github.com?`. Select `Install`, and the scores appear when the installation completes.
 
 ## How it works
 
@@ -94,7 +94,7 @@ The extension analyzes a file when all of these conditions are true:
 | `CDD: Analyze Current File`   | `cdd.analyzeCurrentFile`  | Analyzes the file of the active editor. If the file has unsaved changes, the command asks you to save it.                                                                                                  |
 | `CDD: Toggle ICP Details`     | `cdd.toggleIcpDetails`    | Shows or hides the ICP details of the file of the active editor.                                                                                                                                           |
 | `CDD: Select Binary`          | `cdd.selectBinary`        | Lets you select a `cdd` binary. A valid binary is saved in `cdd.binaryPath` in your user settings.                                                                                                         |
-| `CDD: Install Managed Binary` | `cdd.installBinary`       | Downloads and installs cdd-lint `v0.1.0` after you approve it.                                                                                                                                             |
+| `CDD: Install Managed Binary` | `cdd.installBinary`       | Downloads and installs cdd-lint `v0.4.0` after you approve it.                                                                                                                                             |
 | `CDD: Show Output`            | `cdd.showOutput`          | Shows the `CDD` Output Channel.                                                                                                                                                                            |
 | `CDD: Create Configuration`   | `cdd.createConfiguration` | Runs `cdd init` in a terminal, in the root of the workspace folder. You answer the questions of `cdd init`, and it writes `cdd.config.yaml`. The command does nothing if the folder already has this file. |
 
@@ -107,21 +107,21 @@ If `cdd.binaryPath` is not empty, the extension uses only that path.
 If `cdd.binaryPath` is empty, the extension tries these locations in this order and uses the first valid binary:
 
 1. `cdd` on `PATH`.
-2. `cdd-lint` on `PATH`. This is the name that `go install github.com/jonasalessi/cdd-lint@latest` produces.
+2. `cdd-lint` on `PATH`. A `go install` of cdd-lint before `v0.3.0` produces this name. From `v0.3.0`, `go install github.com/jonasalessi/cdd-lint/cmd/cdd@latest` produces `cdd`.
 3. The managed binary that the extension installed.
 
-A binary is valid when `<path> version` completes in 5 seconds and reports version `v0.1.0` or later. A development build (`dev`) is also valid.
+A binary is valid when `<path> version` completes in 5 seconds and reports version `v0.2.0` or later. A development build (`dev`) is also valid.
 
 ### Installation with your consent
 
 The extension never downloads or installs a binary without your approval. An installation starts only after one of these actions:
 
-- You select `Install` in the notification `CDD binary not found. Install CDD v0.1.0 from github.com?`. The extension shows this notification a maximum of one time in each window session. If you select `Don't Ask Again`, the extension does not show it again.
+- You select `Install` in the notification `CDD binary not found. Install CDD v0.4.0 from github.com?`. The extension shows this notification a maximum of one time in each window session. If you select `Don't Ask Again`, the extension does not show it again.
 - You run `CDD: Install Managed Binary` and select `Install` in the dialog.
 
 The installation is safe by design:
 
-- The extension installs only cdd-lint `v0.1.0`, from `github.com`, over HTTPS.
+- The extension installs only cdd-lint `v0.4.0`, from `github.com`, over HTTPS.
 - The extension compares the SHA-256 of the download with a value that is part of the extension. If the values are not equal, the installation stops.
 - The extension stores the binary in its own storage directory. It does not change `PATH` and does not need administrator rights.
 - The extension does not check for updates.
@@ -134,15 +134,14 @@ With Remote SSH, WSL or a dev container, the extension runs on the remote host. 
 
 - VS Code 1.90 or later.
 - A trusted workspace. VS Code disables the extension in an untrusted workspace.
-- A `cdd` binary, version `v0.1.0` or later. The extension can install it.
+- A `cdd` binary, version `v0.2.0` or later. The extension can install it.
 - A `cdd.config.yaml` in your project.
 
 **Limitations**
 
 - **Saved content only.** The extension does not analyze unsaved changes.
 - **ICP details of saved content only.** The line labels and the construct hover hide while the file has unsaved changes.
-- **Platforms.** A prebuilt binary exists only for macOS (x64, arm64), Linux (x64, arm64) and Windows (x64). On any other platform, install cdd-lint with `go install github.com/jonasalessi/cdd-lint@latest`, then run `CDD: Select Binary`.
-- **Alpine and musl.** The prebuilt Linux binaries need glibc (2.34 or later on x64). They do not run on Alpine Linux or on other musl systems.
+- **Platforms.** A prebuilt binary exists only for macOS (x64, arm64), Linux (x64, arm64) and Windows (x64). On any other platform, install cdd-lint with `go install github.com/jonasalessi/cdd-lint/cmd/cdd@latest`, then run `CDD: Select Binary`.
 - **`reporter.outputFile`.** If `cdd.config.yaml` sets `reporter.outputFile`, the extension does not analyze the files of that configuration, because each run would overwrite your report file.
 - **Configuration search.** The extension does not find a `cdd.config.yaml` that is above the root of the workspace folder.
 - **Score color.** VS Code does not let an extension set the color of a CodeLens. A score that is over its limit looks the same as any other score. The Problems panel shows the violation.

@@ -18,7 +18,7 @@ export function selectAsset(
 }
 
 export function noAssetMessage(host: InstallHost): string {
-  return `No prebuilt CDD binary exists for ${hostKeyOf(host)}. Install it with "go install github.com/jonasalessi/cdd-lint@latest", then run "CDD: Select Binary".`;
+  return `No prebuilt CDD binary exists for ${hostKeyOf(host)}. Install it with "go install github.com/jonasalessi/cdd-lint/cmd/cdd@latest", then run "CDD: Select Binary".`;
 }
 
 function hostKeyOf(host: InstallHost): string {
