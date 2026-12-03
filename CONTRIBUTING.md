@@ -66,19 +66,20 @@ For example, `buildLenses.ts` returns `{ line, scoreTitle, tooltipLines, toggleT
 
 ### Folders
 
-| Folder             | Responsibility                                                                                                          | Start with                                                |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| `src/analysis/`    | Triggers, scheduling, the pipeline, the run of the binary, the classification of a run and the store.                   | `analyzeDocument.ts`, `requestQueue.ts`, `classifyRun.ts` |
-| `src/config/`      | Finds `cdd.config.yaml` for a document and watches these files for changes.                                             | `ConfigResolver.ts`                                       |
-| `src/binary/`      | Finds and validates the `cdd` binary, and holds the constants of the pinned release.                                    | `BinaryResolver.ts`                                       |
-| `src/install/`     | Downloads, verifies, extracts and activates the managed binary, after the user approves.                                | `installManagedBinary.ts`, `installFlow.ts`               |
-| `src/code-lens/`   | Builds the score lens and the toggle lens of each code unit from a record.                                              | `buildLenses.ts`                                          |
-| `src/icp-details/` | Builds the line labels and the construct hover from the occurrences of a record, and holds which files show the labels. | `buildLineDetails.ts`, `buildHoverLines.ts`               |
-| `src/diagnostics/` | Builds the diagnostics from a record.                                                                                   | `buildDiagnostics.ts`                                     |
-| `src/status/`      | The language status item and the notifications, each shown a limited number of times.                                   | `statusText.ts`, `analysisNotifications.ts`               |
-| `src/logging/`     | The `CDD` Output Channel.                                                                                               | `logger.ts`                                               |
-| `contract/`        | Contract tests. They run the real binary on small fixture projects and check the facts that `classifyRun` depends on.   | `checkRows.contract.test.ts`                              |
-| `e2e/`             | Extension-host tests. They run in a real VS Code with a fake binary, so each test controls the response of the binary.  | `analysis.test.ts`, `fake-cdd/cdd`                        |
+| Folder             | Responsibility                                                                                                                           | Start with                                                |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `src/analysis/`    | Triggers, scheduling, the pipeline, the run of the binary, the classification of a run and the store.                                    | `analyzeDocument.ts`, `requestQueue.ts`, `classifyRun.ts` |
+| `src/config/`      | Finds `cdd.config.yaml` for a document and watches these files for changes.                                                              | `ConfigResolver.ts`                                       |
+| `src/binary/`      | Finds and validates the `cdd` binary, and holds the constants of the pinned release.                                                     | `BinaryResolver.ts`                                       |
+| `src/install/`     | Downloads, verifies, extracts and activates the managed binary, after the user approves.                                                 | `installManagedBinary.ts`, `installFlow.ts`               |
+| `src/update/`      | Checks one time a day for a newer cdd-lint release, offers it, and installs it as a new managed version. Design: `docs/update-check.md`. | `updateFlow.ts`, `decideUpdate.ts`                        |
+| `src/code-lens/`   | Builds the score lens and the toggle lens of each code unit from a record.                                                               | `buildLenses.ts`                                          |
+| `src/icp-details/` | Builds the line labels and the construct hover from the occurrences of a record, and holds which files show the labels.                  | `buildLineDetails.ts`, `buildHoverLines.ts`               |
+| `src/diagnostics/` | Builds the diagnostics from a record.                                                                                                    | `buildDiagnostics.ts`                                     |
+| `src/status/`      | The language status item and the notifications, each shown a limited number of times.                                                    | `statusText.ts`, `analysisNotifications.ts`               |
+| `src/logging/`     | The `CDD` Output Channel.                                                                                                                | `logger.ts`                                               |
+| `contract/`        | Contract tests. They run the real binary on small fixture projects and check the facts that `classifyRun` depends on.                    | `checkRows.contract.test.ts`                              |
+| `e2e/`             | Extension-host tests. They run in a real VS Code with a fake binary, so each test controls the response of the binary.                   | `analysis.test.ts`, `fake-cdd/cdd`                        |
 
 ### Three levels of tests
 
@@ -175,7 +176,7 @@ The extension-host tests open VS Code windows. Do not use the keyboard or the mo
 - Import `vscode` only in the adapter files that `eslint.config.mjs` lists. Put all decision logic in the other files, so that unit tests cover it.
 - The extension never calculates ICP. The `cdd` binary is the only source of the scores.
 - Keep the hand-kept lists equal. `pinnedAssets` in `src/binary/pinnedRelease.ts` must equal `assets` in `scripts/fetch-cdd.mjs`. A file added to the VSIX goes in both `.vscodeignore` and `allowedFiles` of `scripts/check-vsix.mjs`.
-- When you move the pinned cdd-lint release (`pinnedVersion`), run the contract tests with the new binary first. Then update `pinnedVersion` and the `version` of `scripts/fetch-cdd.mjs`, both asset tables with the names and the SHA-256 values of `cdd_<version>_checksums.txt` of that release, and the version in `README.md`. `releaseAssetName` in `src/binary/releaseAssetName.ts` must give the same names.
+- When you move the pinned cdd-lint release (`pinnedVersion`), run the contract tests with the new binary first. Then update `pinnedVersion` and the `version` of `scripts/fetch-cdd.mjs`, both asset tables with the names and the SHA-256 values of `cdd_<version>_checksums.txt` of that release, and the version in `README.md`. `releaseAssetName` in `src/binary/releaseAssetName.ts` must give the same names. When the contract changes, also move the supported range: `minimumRelease` in `src/binary/parseCddVersion.ts` and `supportedRange` in `src/update/decideUpdate.ts`.
 - A change to how the extension reads `cdd check <file> --all --explain --format json` or `cdd version` needs a contract test in `contract/` that runs the real binary.
 - A new setting or command in `package.json` gets a description in `README.md` (Configuration) and a line in `CHANGELOG.md`.
 - The settings `cdd.*`, the command IDs and the capabilities in `package.json` keep their names and scopes. If one changes, mark the change **Breaking** in `CHANGELOG.md`.

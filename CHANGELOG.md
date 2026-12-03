@@ -2,6 +2,10 @@
 
 ## 0.2.0 (not released)
 
+### Added
+
+- The setting `cdd.updates` (`prompt`, `auto` or `off`, scope `machine`). One time a day the extension checks for a newer cdd-lint release in the supported range and offers to update the managed binary, with the SHA-256 from the checksums file of the release. For a binary from `cdd.binaryPath` or `PATH`, it tells you how to upgrade it. (#2)
+
 ### Changed
 
 - **Breaking:** the managed binary is cdd-lint `v0.4.0`, and the extension accepts a `cdd` binary `v0.2.0` or later. A managed `v0.1.0` binary is no longer used, so the extension asks you to install the managed binary again. (#2)

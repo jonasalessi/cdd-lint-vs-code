@@ -76,6 +76,22 @@
           "default": true,
           "scope": "window",
           "description": "Publishes or clears the ICP diagnostics."
+        },
+        "cdd.updates": {
+          "type": "string",
+          "enum": [
+            "prompt",
+            "auto",
+            "off"
+          ],
+          "enumDescriptions": [
+            "Asks before it installs a newer cdd release as the managed binary.",
+            "Installs a newer cdd release as the managed binary with no question.",
+            "Does not check for newer cdd releases."
+          ],
+          "default": "prompt",
+          "scope": "machine",
+          "description": "Checks once a day for a newer cdd release. Only the managed binary is updated."
         }
       }
     }
