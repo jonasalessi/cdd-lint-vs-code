@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
 import { validVersionOutput } from "../binary/execFileFake";
@@ -50,6 +51,13 @@ export const everyBinaryIsValid: ExecFileFunction = (_file, _args, _options, cal
 export const noBinaryIsValid: ExecFileFunction = (_file, _args, _options, callback) =>
   callback(Object.assign(new Error("exit 1"), { code: 1 }), "", "");
 
+// Like a real binary: valid when the file exists.
+export const existingBinaryIsValid: ExecFileFunction = (file, args, options, callback) =>
+  (existsSync(file) ? everyBinaryIsValid : notFound)(file, args, options, callback);
+
+const notFound: ExecFileFunction = (_file, _args, _options, callback) =>
+  callback(Object.assign(new Error("not found"), { code: "ENOENT" }), "", "");
+
 export const onlyStagedBinaryIsValid: ExecFileFunction = (file, args, options, callback) =>
   (file.includes("staging-") ? everyBinaryIsValid : noBinaryIsValid)(file, args, options, callback);
 
@@ -77,7 +85,7 @@ function serve(hostKey: string, name: string, archive: Buffer): ServedArchive {
   const url = `${releaseUrl}/${name}`;
   const sha256 = createHash("sha256").update(archive).digest("hex");
   return {
-    asset: { name, sha256, url },
+    asset: { name, sha256, url, version: "v0.4.0" },
     assets: { [hostKey]: { name, sha256 } },
     routes: {
       [url]: { status: 302, location: cdnUrl },
