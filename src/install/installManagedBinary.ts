@@ -1,7 +1,6 @@
-import { mkdir, mkdtemp, readdir, rename, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, rename, rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { binaryFileName, managedBinaryPath } from "../binary/managedBinaryPath";
-import { pinnedVersion } from "../binary/pinnedRelease";
+import { binaryFileName, managedBinaryPath, managedVersionDir } from "../binary/managedBinaryPath";
 import { validateBinary, type ExecFileFunction } from "../binary/validateBinary";
 import { downloadAsset, type DownloadProgress, type HttpsGetFunction } from "./downloadAsset";
 import { extractBinary } from "./extractBinary";
@@ -26,6 +25,12 @@ export type InstallOutcome =
 
 type Staging = InstallDependencies & { stagingDir: string };
 
+type Target = {
+  versionDir: string;
+  binaryPath: string;
+  execFile: ExecFileFunction;
+};
+
 // Steps 1 to 6 of plan section 3.8. Nothing in <storageDir>/bin changes before step 6.
 export async function installManagedBinary(
   request: InstallRequest,
@@ -47,13 +52,12 @@ async function installThroughStaging(
 ): Promise<void> {
   const stagingDir = await createStagingDir(dependencies.storageDir);
   try {
-    const stagedBinaryPath = await stageBinary(request, { ...dependencies, stagingDir });
+    const stagedVersionDir = await stageVersionDir(request, { ...dependencies, stagingDir });
     request.signal.throwIfAborted();
-    await activate(stagedBinaryPath, dependencies);
+    await activate(stagedVersionDir, targetOf(request.asset, dependencies));
   } finally {
     await removeIgnoringErrors(stagingDir);
   }
-  await removeOtherVersions(dependencies.storageDir);
 }
 
 async function createStagingDir(storageDir: string): Promise<string> {
@@ -61,14 +65,17 @@ async function createStagingDir(storageDir: string): Promise<string> {
   return mkdtemp(join(storageDir, "staging-"));
 }
 
-async function stageBinary(request: InstallRequest, staging: Staging): Promise<string> {
+// The staged folder has the name and the content of the final bin/<version> folder.
+async function stageVersionDir(request: InstallRequest, staging: Staging): Promise<string> {
   const archivePath = await downloadVerifiedArchive(request, staging);
   request.signal.throwIfAborted();
-  const stagedBinaryPath = join(staging.stagingDir, binaryFileName(staging.platform));
+  const versionDir = join(staging.stagingDir, request.asset.version);
+  await mkdir(versionDir);
+  const stagedBinaryPath = join(versionDir, binaryFileName(staging.platform));
   await extractBinary({ archivePath, outputPath: stagedBinaryPath, platform: staging.platform });
   request.signal.throwIfAborted();
   await assertValidBinary(stagedBinaryPath, staging.execFile);
-  return stagedBinaryPath;
+  return versionDir;
 }
 
 async function downloadVerifiedArchive(request: InstallRequest, staging: Staging): Promise<string> {
@@ -100,25 +107,36 @@ async function assertValidBinary(binaryPath: string, execFile: ExecFileFunction)
   }
 }
 
-async function activate(stagedBinaryPath: string, dependencies: InstallDependencies) {
-  const targetPath = managedBinaryPath(dependencies);
-  await mkdir(dirname(targetPath), { recursive: true });
-  await removeInvalidTarget(targetPath, dependencies.execFile);
-  await rename(stagedBinaryPath, targetPath);
+function targetOf(asset: InstallAsset, dependencies: InstallDependencies): Target {
+  return {
+    versionDir: managedVersionDir(dependencies.storageDir, asset.version),
+    binaryPath: managedBinaryPath(dependencies, asset.version),
+    execFile: dependencies.execFile,
+  };
 }
 
-async function removeInvalidTarget(targetPath: string, execFile: ExecFileFunction) {
-  const validation = await validateBinary(targetPath, execFile);
+// One rename makes the complete folder appear. When another window renamed its folder first,
+// the rename fails and the valid binary of that window stays.
+async function activate(stagedVersionDir: string, target: Target): Promise<void> {
+  await mkdir(dirname(target.versionDir), { recursive: true });
+  await removeInvalidTarget(target);
+  await rename(stagedVersionDir, target.versionDir).catch((error: unknown) =>
+    keepValidTarget(error, target),
+  );
+}
+
+async function removeInvalidTarget(target: Target): Promise<void> {
+  const validation = await validateBinary(target.binaryPath, target.execFile);
   if (!validation.isValid) {
-    await rm(targetPath, { recursive: true, force: true });
+    await rm(target.versionDir, { recursive: true, force: true });
   }
 }
 
-async function removeOtherVersions(storageDir: string): Promise<void> {
-  const binDir = join(storageDir, "bin");
-  const entries = await readdir(binDir, { withFileTypes: true }).catch(() => []);
-  const otherDirs = entries.filter((entry) => entry.isDirectory() && entry.name !== pinnedVersion);
-  await Promise.all(otherDirs.map((entry) => removeIgnoringErrors(join(binDir, entry.name))));
+async function keepValidTarget(renameError: unknown, target: Target): Promise<void> {
+  const validation = await validateBinary(target.binaryPath, target.execFile);
+  if (!validation.isValid) {
+    throw renameError;
+  }
 }
 
 async function removeIgnoringErrors(path: string): Promise<void> {
