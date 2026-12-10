@@ -1,7 +1,7 @@
 import { createWriteStream } from "node:fs";
 import { chmod } from "node:fs/promises";
-import type { Readable } from "node:stream";
-import { finished, pipeline } from "node:stream/promises";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
 import { list, type ReadEntry } from "tar";
 import yauzl from "yauzl";
 import { binaryFileName } from "../binary/managedBinaryPath";
@@ -49,29 +49,31 @@ function outputStreamOf(request: ExtractRequest) {
 }
 
 async function extractFromTar(request: ExtractRequest): Promise<void> {
-  const entries: BinaryEntry<Promise<void>>[] = [];
+  const entries: BinaryEntry<undefined>[] = [];
   await list({
     file: request.archivePath,
-    onReadEntry: (entry) => {
+    onEntry: async (entry) => {
       if (isBinaryEntryName(entry.path, request.platform)) {
-        entries.push(readTarEntry(entry, entries.length === 0, request));
+        entries.push(await readTarEntry(entry, entries.length === 0, request));
       }
     },
   });
-  await onlyRegularEntry(entries, request.platform);
+  onlyRegularEntry(entries, request.platform);
 }
 
 // tar gives the content of an entry only while it reads that entry, so the first entry is written
 // before the check of the other entries. A later failure leaves the file to the staging cleanup.
-function readTarEntry(
+async function readTarEntry(
   entry: ReadEntry,
   isFirst: boolean,
   request: ExtractRequest,
-): BinaryEntry<Promise<void>> {
+): Promise<BinaryEntry<undefined>> {
   const isRegularFile = entry.type === "File";
-  const shouldWrite = isRegularFile && isFirst;
-  const source = shouldWrite ? finished(entry.pipe(outputStreamOf(request))) : Promise.resolve();
-  return { isRegularFile, source };
+  if (isRegularFile && isFirst) {
+    const body = Readable.fromWeb(entry.body);
+    await pipeline(body, outputStreamOf(request));
+  }
+  return { isRegularFile, source: undefined };
 }
 
 async function extractFromZip(request: ExtractRequest): Promise<void> {

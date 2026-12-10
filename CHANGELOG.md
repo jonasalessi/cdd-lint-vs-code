@@ -13,6 +13,7 @@
 ### Fixed
 
 - The hint for a platform with no prebuilt binary names `go install github.com/jonasalessi/cdd-lint/cmd/cdd@latest`, the entry point of cdd-lint from `v0.3.0`. (#2)
+- The managed binary is extracted with `tar` 8, which fixes the high advisory GHSA-p96f-8xj2-g85p of `tar` 8.0.1 and earlier.
 
 ## 0.1.0 (2026-10-18)
 
