@@ -2,7 +2,7 @@
   "name": "cdd-lint-vscode",
   "displayName": "CDD Lint",
   "description": "Shows the ICP scores of cdd-lint as CodeLens and reports ICP violations as diagnostics.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "jonasalessi",
   "license": "Apache-2.0",
   "icon": "logo.png",
