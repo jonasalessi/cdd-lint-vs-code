@@ -1,5 +1,5 @@
 import { join, sep } from "node:path";
-import { validateBinary } from "../binary/validateBinary";
+import { validateBinary } from "@app/binary/validateBinary";
 import { applyUpdate, type UpdateInstall } from "./applyUpdate";
 import { decideUpdate } from "./decideUpdate";
 import { fetchLatestReleaseTag } from "./latestReleaseTag";

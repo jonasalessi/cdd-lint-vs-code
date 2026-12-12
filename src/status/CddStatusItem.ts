@@ -1,8 +1,8 @@
 import * as vscode from "vscode";
-import { documentStateOf } from "../analysis/AnalysisScheduler";
-import type { AnalysisStore } from "../analysis/AnalysisStore";
-import { supportedDocumentSelectors } from "../analysis/isSupportedDocument";
-import type { RequestQueue } from "../analysis/requestQueue";
+import { documentStateOf } from "@app/analysis/AnalysisScheduler";
+import type { AnalysisStore } from "@app/analysis/AnalysisStore";
+import { supportedDocumentSelectors } from "@app/analysis/isSupportedDocument";
+import type { RequestQueue } from "@app/analysis/requestQueue";
 import {
   statusCommandTitles,
   statusText,

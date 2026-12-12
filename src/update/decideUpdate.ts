@@ -1,4 +1,4 @@
-import { compareReleases, parseStableTag, type ReleaseVersion } from "../binary/releaseVersion";
+import { compareReleases, parseStableTag, type ReleaseVersion } from "@app/binary/releaseVersion";
 
 export type UpdateFacts = {
   latestTag: string;

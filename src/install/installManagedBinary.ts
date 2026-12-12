@@ -1,7 +1,11 @@
 import { mkdir, mkdtemp, rename, rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { binaryFileName, managedBinaryPath, managedVersionDir } from "../binary/managedBinaryPath";
-import { validateBinary, type ExecFileFunction } from "../binary/validateBinary";
+import {
+  binaryFileName,
+  managedBinaryPath,
+  managedVersionDir,
+} from "@app/binary/managedBinaryPath";
+import { validateBinary, type ExecFileFunction } from "@app/binary/validateBinary";
 import { downloadAsset, type DownloadProgress, type HttpsGetFunction } from "./downloadAsset";
 import { extractBinary } from "./extractBinary";
 import type { InstallAsset } from "./selectAsset";

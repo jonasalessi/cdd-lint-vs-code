@@ -2,7 +2,7 @@ import {
   installManagedBinary,
   type InstallDependencies,
   type InstallOutcome,
-} from "../install/installManagedBinary";
+} from "@app/install/installManagedBinary";
 import { updateAssetOf } from "./updateAssetOf";
 
 export type UpdateInstall = InstallDependencies & {

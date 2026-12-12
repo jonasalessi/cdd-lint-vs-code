@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { recordOfState, type DocumentRecord } from "../analysis/documentRecord";
-import type { CddUnit } from "../analysis/report";
+import { recordOfState, type DocumentRecord } from "@app/analysis/documentRecord";
+import type { CddUnit } from "@app/analysis/report";
 import { statusText, type StatusInput } from "./statusText";
 
 function unit(name: string, total: number, limit: number): CddUnit {

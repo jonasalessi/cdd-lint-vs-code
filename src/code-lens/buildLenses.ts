@@ -1,6 +1,6 @@
-import type { DocumentRecord } from "../analysis/documentRecord";
-import { excessOf } from "../analysis/excessOf";
-import type { CddMetric, CddUnit } from "../analysis/report";
+import type { DocumentRecord } from "@app/analysis/documentRecord";
+import { excessOf } from "@app/analysis/excessOf";
+import type { CddMetric, CddUnit } from "@app/analysis/report";
 
 export type LensSource = {
   record: DocumentRecord | undefined;

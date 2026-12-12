@@ -7,41 +7,41 @@ import {
   AnalysisScheduler,
   documentLocationOf,
   documentStateOf,
-} from "./analysis/AnalysisScheduler";
-import { AnalysisStore } from "./analysis/AnalysisStore";
-import { registerAnalyzeCurrentFileCommand } from "./analysis/analyzeCurrentFileCommand";
+} from "@app/analysis/AnalysisScheduler";
+import { AnalysisStore } from "@app/analysis/AnalysisStore";
+import { registerAnalyzeCurrentFileCommand } from "@app/analysis/analyzeCurrentFileCommand";
 import {
   analyzeDocument,
   type AnalysisDependencies,
   type AnalysisNotifications,
-} from "./analysis/analyzeDocument";
-import type { DocumentRecord } from "./analysis/documentRecord";
-import { RequestQueue, type PipelineFunction } from "./analysis/requestQueue";
-import { runCddCheck } from "./analysis/runCddCheck";
-import { BinaryResolver } from "./binary/BinaryResolver";
-import { registerSelectBinaryCommand } from "./binary/selectBinaryCommand";
-import { CddCodeLensProvider } from "./code-lens/CddCodeLensProvider";
-import { registerCreateConfigCommand } from "./config/createConfigCommand";
-import { ConfigResolver } from "./config/ConfigResolver";
-import { CddDiagnostics } from "./diagnostics/CddDiagnostics";
-import type { LineDetail } from "./icp-details/buildLineDetails";
-import { DetailsVisibility } from "./icp-details/DetailsVisibility";
-import { IcpDetailsDecorations } from "./icp-details/IcpDetailsDecorations";
-import { IcpHoverProvider } from "./icp-details/IcpHoverProvider";
-import { registerToggleDetailsCommand } from "./icp-details/toggleDetailsCommand";
-import { installUi, registerInstallBinaryCommand } from "./install/installBinaryCommand";
-import { startInstallation, type InstallFlow } from "./install/installFlow";
-import { removeOldVersions } from "./install/removeOldVersions";
-import { createLogger } from "./logging/logger";
+} from "@app/analysis/analyzeDocument";
+import type { DocumentRecord } from "@app/analysis/documentRecord";
+import { RequestQueue, type PipelineFunction } from "@app/analysis/requestQueue";
+import { runCddCheck } from "@app/analysis/runCddCheck";
+import { BinaryResolver } from "@app/binary/BinaryResolver";
+import { registerSelectBinaryCommand } from "@app/binary/selectBinaryCommand";
+import { CddCodeLensProvider } from "@app/code-lens/CddCodeLensProvider";
+import { registerCreateConfigCommand } from "@app/config/createConfigCommand";
+import { ConfigResolver } from "@app/config/ConfigResolver";
+import { CddDiagnostics } from "@app/diagnostics/CddDiagnostics";
+import type { LineDetail } from "@app/icp-details/buildLineDetails";
+import { DetailsVisibility } from "@app/icp-details/DetailsVisibility";
+import { IcpDetailsDecorations } from "@app/icp-details/IcpDetailsDecorations";
+import { IcpHoverProvider } from "@app/icp-details/IcpHoverProvider";
+import { registerToggleDetailsCommand } from "@app/icp-details/toggleDetailsCommand";
+import { installUi, registerInstallBinaryCommand } from "@app/install/installBinaryCommand";
+import { startInstallation, type InstallFlow } from "@app/install/installFlow";
+import { removeOldVersions } from "@app/install/removeOldVersions";
+import { createLogger } from "@app/logging/logger";
 import {
   createAnalysisNotifications,
   resetConfigNotifications,
   type NotificationUi,
-} from "./status/analysisNotifications";
-import { CddStatusItem } from "./status/CddStatusItem";
-import { notifyNoBinary, type InstallPrompt } from "./status/installPrompt";
-import { NotifyOnce } from "./status/notifyOnce";
-import { checkForUpdate, type UpdateFlow, type UpdateMode } from "./update/updateFlow";
+} from "@app/status/analysisNotifications";
+import { CddStatusItem } from "@app/status/CddStatusItem";
+import { notifyNoBinary, type InstallPrompt } from "@app/status/installPrompt";
+import { NotifyOnce } from "@app/status/notifyOnce";
+import { checkForUpdate, type UpdateFlow, type UpdateMode } from "@app/update/updateFlow";
 
 export type ExtensionApi = {
   getRecord: (uri: string) => DocumentRecord | undefined;

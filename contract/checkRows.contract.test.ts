@@ -1,8 +1,8 @@
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { classifyRun, type RunOutcome } from "../src/analysis/classifyRun";
-import { parseReport } from "../src/analysis/parseReport";
-import type { RunResult } from "../src/analysis/runCddCheck";
+import { classifyRun, type RunOutcome } from "@app/analysis/classifyRun";
+import { parseReport } from "@app/analysis/parseReport";
+import type { RunResult } from "@app/analysis/runCddCheck";
 import { runCompletedCheck } from "./completedCheck";
 import { copyFixture, removeFixtureCopy } from "./fixtureCopy";
 

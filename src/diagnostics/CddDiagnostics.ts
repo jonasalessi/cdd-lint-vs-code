@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import type { AnalysisStore } from "../analysis/AnalysisStore";
+import type { AnalysisStore } from "@app/analysis/AnalysisStore";
 import { buildDiagnostics, type IcpDiagnostic, type IcpSeverity } from "./buildDiagnostics";
 
 const showDiagnosticsSetting = "cdd.showDiagnostics";

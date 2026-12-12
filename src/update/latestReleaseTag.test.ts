@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createHttpsGetFake } from "../install/httpsGetFake";
+import { createHttpsGetFake } from "@app/install/httpsGetFake";
 import { fetchLatestReleaseTag, latestReleaseUrl, tagOfLocation } from "./latestReleaseTag";
 
 describe("fetchLatestReleaseTag", () => {

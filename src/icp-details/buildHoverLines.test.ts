@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CddOccurrence } from "../analysis/report";
+import type { CddOccurrence } from "@app/analysis/report";
 import { buildHoverLines } from "./buildHoverLines";
 import { occurrenceOf, recordOf, unitOf } from "./occurrenceFixtures";
 

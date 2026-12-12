@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { DocumentRecord } from "../analysis/documentRecord";
-import type { CddUnit } from "../analysis/report";
+import type { DocumentRecord } from "@app/analysis/documentRecord";
+import type { CddUnit } from "@app/analysis/report";
 import { buildDiagnostics, type IcpDiagnostic } from "./buildDiagnostics";
 
 const lineTexts = ["export class Order {", "  isPaid(): boolean {", "\t\treturn true;", "", "   "];

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import type { InstallHost } from "../install/selectAsset";
+import type { InstallHost } from "@app/install/selectAsset";
 import { notifyNoBinary, type InstallPrompt } from "./installPrompt";
 import { NotifyOnce } from "./notifyOnce";
 

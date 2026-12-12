@@ -1,7 +1,7 @@
 import * as vscode from "vscode";
-import type { BinaryResolver } from "../binary/BinaryResolver";
-import type { ConfigResolver } from "../config/ConfigResolver";
-import { watchConfigFiles } from "../config/configWatcher";
+import type { BinaryResolver } from "@app/binary/BinaryResolver";
+import type { ConfigResolver } from "@app/config/ConfigResolver";
+import { watchConfigFiles } from "@app/config/configWatcher";
 import type { AnalysisStore } from "./AnalysisStore";
 import { isSupportedDocument } from "./isSupportedDocument";
 import type { DocumentState, RequestQueue } from "./requestQueue";

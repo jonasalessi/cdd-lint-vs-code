@@ -22,6 +22,13 @@ const adapterFiles = [
 
 const vscodeImportMessage = "Only the adapter files of plan section 4.3 import vscode.";
 
+const parentImportPatterns = [
+  {
+    group: ["../*"],
+    message: "Import a file of another feature folder with @app/<feature>/<file>.",
+  },
+];
+
 export default tseslint.config(
   {
     ignores: [
@@ -51,11 +58,20 @@ export default tseslint.config(
   },
   {
     files: ["src/**/*.ts", "contract/**/*.ts"],
+    rules: {
+      "no-restricted-imports": ["error", { patterns: parentImportPatterns }],
+    },
+  },
+  {
+    files: ["src/**/*.ts", "contract/**/*.ts"],
     ignores: adapterFiles,
     rules: {
       "no-restricted-imports": [
         "error",
-        { paths: [{ name: "vscode", message: vscodeImportMessage }] },
+        {
+          paths: [{ name: "vscode", message: vscodeImportMessage }],
+          patterns: parentImportPatterns,
+        },
       ],
     },
   },

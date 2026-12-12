@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { DocumentRecord } from "../analysis/documentRecord";
-import type { CddOccurrence } from "../analysis/report";
+import type { DocumentRecord } from "@app/analysis/documentRecord";
+import type { CddOccurrence } from "@app/analysis/report";
 import { buildLineDetails, type LineDetail } from "./buildLineDetails";
 import { occurrenceOf, recordOf, unitOf } from "./occurrenceFixtures";
 

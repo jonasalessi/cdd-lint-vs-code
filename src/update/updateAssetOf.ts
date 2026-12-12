@@ -1,9 +1,13 @@
 import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
-import { releaseDownloadUrl } from "../binary/pinnedRelease";
-import { releaseAssetName, versionInAssetName, type ReleaseHost } from "../binary/releaseAssetName";
-import { downloadAsset, type HttpsGetFunction } from "../install/downloadAsset";
-import type { InstallAsset } from "../install/selectAsset";
+import { releaseDownloadUrl } from "@app/binary/pinnedRelease";
+import {
+  releaseAssetName,
+  versionInAssetName,
+  type ReleaseHost,
+} from "@app/binary/releaseAssetName";
+import { downloadAsset, type HttpsGetFunction } from "@app/install/downloadAsset";
+import type { InstallAsset } from "@app/install/selectAsset";
 import { checksumOf } from "./checksumOf";
 
 export type UpdateAssetRequest = {

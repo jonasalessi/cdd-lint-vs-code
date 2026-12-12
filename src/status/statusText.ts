@@ -1,5 +1,5 @@
-import type { DocumentRecord, RecordState } from "../analysis/documentRecord";
-import type { CddUnit } from "../analysis/report";
+import type { DocumentRecord, RecordState } from "@app/analysis/documentRecord";
+import type { CddUnit } from "@app/analysis/report";
 
 export type StatusSeverity = "information" | "warning" | "error";
 

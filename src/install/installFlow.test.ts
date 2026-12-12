@@ -2,8 +2,8 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createExecFileFake, validResponse } from "../binary/execFileFake";
-import type { ExecFileFunction } from "../binary/validateBinary";
+import { createExecFileFake, validResponse } from "@app/binary/execFileFake";
+import type { ExecFileFunction } from "@app/binary/validateBinary";
 import { createHttpsGetFake } from "./httpsGetFake";
 import {
   runInstallCommand,

@@ -3,7 +3,7 @@ import {
   pinnedReleaseUrl,
   pinnedVersion,
   type PinnedAsset,
-} from "../binary/pinnedRelease";
+} from "@app/binary/pinnedRelease";
 
 export type InstallHost = {
   platform: NodeJS.Platform;

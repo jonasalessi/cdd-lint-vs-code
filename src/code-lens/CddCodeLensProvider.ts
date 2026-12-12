@@ -1,8 +1,8 @@
 import * as vscode from "vscode";
-import type { AnalysisStore } from "../analysis/AnalysisStore";
-import { supportedDocumentSelectors } from "../analysis/isSupportedDocument";
-import type { DetailsVisibility } from "../icp-details/DetailsVisibility";
-import { toggleDetailsCommandId } from "../icp-details/toggleDetailsCommand";
+import type { AnalysisStore } from "@app/analysis/AnalysisStore";
+import { supportedDocumentSelectors } from "@app/analysis/isSupportedDocument";
+import type { DetailsVisibility } from "@app/icp-details/DetailsVisibility";
+import { toggleDetailsCommandId } from "@app/icp-details/toggleDetailsCommand";
 import { buildLenses, type UnitLens } from "./buildLenses";
 
 export type LensSources = {

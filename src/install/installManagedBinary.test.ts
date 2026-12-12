@@ -2,7 +2,7 @@ import { mkdtemp, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ExecFileFunction } from "../binary/validateBinary";
+import type { ExecFileFunction } from "@app/binary/validateBinary";
 import type { ArchiveEntry } from "./archiveFixtures";
 import { createHttpsGetFake } from "./httpsGetFake";
 import { installManagedBinary, type InstallOutcome } from "./installManagedBinary";

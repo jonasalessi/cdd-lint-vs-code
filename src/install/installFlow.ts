@@ -1,5 +1,5 @@
-import { newestValidManagedBinary } from "../binary/managedVersions";
-import { pinnedVersion } from "../binary/pinnedRelease";
+import { newestValidManagedBinary } from "@app/binary/managedVersions";
+import { pinnedVersion } from "@app/binary/pinnedRelease";
 import type { DownloadProgress } from "./downloadAsset";
 import {
   installManagedBinary,

@@ -4,10 +4,10 @@ import { get as httpsGet } from "node:https";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { managedBinaryPath } from "../src/binary/managedBinaryPath";
-import { validateBinary } from "../src/binary/validateBinary";
-import { installManagedBinary } from "../src/install/installManagedBinary";
-import { selectAsset, type InstallAsset } from "../src/install/selectAsset";
+import { managedBinaryPath } from "@app/binary/managedBinaryPath";
+import { validateBinary } from "@app/binary/validateBinary";
+import { installManagedBinary } from "@app/install/installManagedBinary";
+import { selectAsset, type InstallAsset } from "@app/install/selectAsset";
 
 const isNetworkTestEnabled = process.env.CDD_NETWORK_TESTS === "1";
 const networkTimeLimitMs = 90_000;

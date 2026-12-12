@@ -4,7 +4,7 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { list, type ReadEntry } from "tar";
 import yauzl from "yauzl";
-import { binaryFileName } from "../binary/managedBinaryPath";
+import { binaryFileName } from "@app/binary/managedBinaryPath";
 
 export type ExtractRequest = {
   archivePath: string;

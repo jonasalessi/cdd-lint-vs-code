@@ -4,10 +4,10 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { ExecFileFunction } from "../binary/validateBinary";
-import { buildTarGz } from "../install/archiveFixtures";
-import type { HttpsGetFunction } from "../install/downloadAsset";
-import { createHttpsGetFake, type FakeRoute } from "../install/httpsGetFake";
+import type { ExecFileFunction } from "@app/binary/validateBinary";
+import { buildTarGz } from "@app/install/archiveFixtures";
+import type { HttpsGetFunction } from "@app/install/downloadAsset";
+import { createHttpsGetFake, type FakeRoute } from "@app/install/httpsGetFake";
 import {
   binaryContent,
   existingBinaryIsValid,
@@ -15,7 +15,7 @@ import {
   noBinaryIsValid,
   storageContentOf,
   writeStorageFile,
-} from "../install/installTestSupport";
+} from "@app/install/installTestSupport";
 import { latestReleaseUrl } from "./latestReleaseTag";
 import { checksumsUrlOf } from "./updateAssetOf";
 import { checkForUpdate, skippedTagKey, type UpdateFlow, type UpdateMode } from "./updateFlow";

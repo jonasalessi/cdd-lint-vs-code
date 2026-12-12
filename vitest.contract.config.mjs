@@ -5,6 +5,7 @@ if (!process.env.CDD_BIN) {
 }
 
 export default defineConfig({
+  resolve: { tsconfigPaths: true },
   test: {
     include: ["contract/**/*.contract.test.ts"],
     passWithNoTests: true,

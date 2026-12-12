@@ -1,5 +1,5 @@
-import type { DocumentRecord } from "../analysis/documentRecord";
-import type { CddOccurrence, CddUnit } from "../analysis/report";
+import type { DocumentRecord } from "@app/analysis/documentRecord";
+import type { CddOccurrence, CddUnit } from "@app/analysis/report";
 import { scoredOccurrencesOf, type UnitOccurrence } from "./scoredOccurrences";
 
 export type Cursor = {

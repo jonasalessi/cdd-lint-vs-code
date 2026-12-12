@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import type { BinaryResolution, CacheClearCause } from "../binary/BinaryResolver";
-import type { ConfigResolution } from "../config/ConfigResolver";
+import type { BinaryResolution, CacheClearCause } from "@app/binary/BinaryResolver";
+import type { ConfigResolution } from "@app/config/ConfigResolver";
 import {
   analyzeDocument,
   type AnalysisDependencies,

@@ -1,6 +1,6 @@
-import type { BinaryResolution, BinaryResolver } from "../binary/BinaryResolver";
-import type { BinaryFailureClass } from "../binary/validateBinary";
-import type { ConfigResolution, ConfigResolver } from "../config/ConfigResolver";
+import type { BinaryResolution, BinaryResolver } from "@app/binary/BinaryResolver";
+import type { BinaryFailureClass } from "@app/binary/validateBinary";
+import type { ConfigResolution, ConfigResolver } from "@app/config/ConfigResolver";
 import { classifyRun } from "./classifyRun";
 import { describeRun, describeRunFailure, type ClassifiedRun } from "./describeRun";
 import { recordOfOutcome, recordOfState, type DocumentRecord } from "./documentRecord";
