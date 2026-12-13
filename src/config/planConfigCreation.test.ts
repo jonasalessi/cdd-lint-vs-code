@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import type { BinaryResolution } from "@app/binary/BinaryResolver";
+import type { BinaryResolution } from "@app/binary/BinaryLocator";
 import {
   configExistsMessage,
   noBinaryMessage,

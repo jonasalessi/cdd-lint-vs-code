@@ -55,6 +55,18 @@ type PipelineModules = {
   logger: vscode.LogOutputChannel;
 };
 
+type CommandModules = {
+  logger: vscode.LogOutputChannel;
+  installFlow: InstallFlow;
+  binaryResolver: BinaryResolver;
+  queue: RequestQueue;
+};
+
+type DetailsFeatures = {
+  decorations: IcpDetailsDecorations;
+  disposables: vscode.Disposable[];
+};
+
 type NotificationModules = {
   context: vscode.ExtensionContext;
   installFlow: InstallFlow;
@@ -78,8 +90,7 @@ export function activate(context: vscode.ExtensionContext): ExtensionApi {
   const configResolver = new ConfigResolver({ log: logger });
   const store = new AnalysisStore();
   const once = new NotifyOnce();
-  const detailsVisibility = new DetailsVisibility();
-  const detailsDecorations = new IcpDetailsDecorations({ store, visibility: detailsVisibility });
+  const details = createDetailsFeatures(store);
   const installFlow = createInstallFlow(context, binaryResolver);
   const notify = createNotifications({ context, installFlow, once });
   const queue = createRequestQueue(
@@ -89,29 +100,47 @@ export function activate(context: vscode.ExtensionContext): ExtensionApi {
   const onDidChangeConfigFile = (configPath: string) => resetConfigNotifications(once, configPath);
   context.subscriptions.push(
     logger,
-    vscode.commands.registerCommand("cdd.showOutput", () => logger.show()),
-    registerSelectBinaryCommand(execFile),
-    registerInstallBinaryCommand(installFlow),
-    registerCreateConfigCommand(binaryResolver),
+    ...registerCommands({ logger, installFlow, binaryResolver, queue }),
     clearCacheOnBinaryPathChange(binaryResolver),
     queue,
     new AnalysisScheduler({ store, queue, configResolver, binaryResolver, onDidChangeConfigFile }),
-    registerAnalyzeCurrentFileCommand(queue),
-    new CddCodeLensProvider({ store, visibility: detailsVisibility }),
     new CddDiagnostics(store),
-    detailsDecorations,
-    new IcpHoverProvider(store),
-    registerToggleDetailsCommand(detailsVisibility),
+    ...details.disposables,
     new CddStatusItem({ store, queue }),
   );
   maintainManagedBinary(context, binaryResolver, logger);
   return {
     getRecord: (uri) => store.get(uri),
-    getLineDetails: (document) => detailsDecorations.lineDetailsOf(document),
+    getLineDetails: (document) => details.decorations.lineDetailsOf(document),
   };
 }
 
 export function deactivate(): void {}
+
+function registerCommands(modules: CommandModules): vscode.Disposable[] {
+  const { logger, installFlow, binaryResolver, queue } = modules;
+  return [
+    vscode.commands.registerCommand("cdd.showOutput", () => logger.show()),
+    registerSelectBinaryCommand(execFile),
+    registerInstallBinaryCommand(installFlow),
+    registerCreateConfigCommand(binaryResolver),
+    registerAnalyzeCurrentFileCommand(queue),
+  ];
+}
+
+function createDetailsFeatures(store: AnalysisStore): DetailsFeatures {
+  const visibility = new DetailsVisibility();
+  const decorations = new IcpDetailsDecorations({ store, visibility });
+  return {
+    decorations,
+    disposables: [
+      new CddCodeLensProvider({ store, visibility }),
+      decorations,
+      new IcpHoverProvider(store),
+      registerToggleDetailsCommand(visibility),
+    ],
+  };
+}
 
 function createBinaryResolver(
   context: vscode.ExtensionContext,

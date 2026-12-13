@@ -1,4 +1,5 @@
-import type { BinaryResolution, BinaryResolver } from "@app/binary/BinaryResolver";
+import type { BinaryResolution } from "@app/binary/BinaryLocator";
+import type { BinaryResolver } from "@app/binary/BinaryResolver";
 import type { BinaryFailureClass } from "@app/binary/validateBinary";
 import type { ConfigResolution, ConfigResolver } from "@app/config/ConfigResolver";
 import { classifyRun } from "./classifyRun";

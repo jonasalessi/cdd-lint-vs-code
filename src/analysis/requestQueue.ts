@@ -38,12 +38,9 @@ export class RequestQueue {
   constructor(private readonly dependencies: RequestQueueDependencies) {}
 
   request(uri: string): RequestResult {
-    const state = this.dependencies.getDocumentState(uri);
-    if (!state.isOpen || !state.isSupported) {
-      return "unsupported";
-    }
-    if (!state.isClean) {
-      return "dirty";
+    const rejection = rejectionOf(this.dependencies.getDocumentState(uri));
+    if (rejection !== undefined) {
+      return rejection;
     }
     this.replacePendingRequest(uri);
     return "scheduled";
@@ -100,7 +97,7 @@ export class RequestQueue {
   private startPipeline(uri: string): void {
     this.pendingRequests.delete(uri);
     const state = this.dependencies.getDocumentState(uri);
-    if (state.isOpen && state.isSupported && state.isClean) {
+    if (isAnalyzable(state)) {
       this.abortActivePipeline(uri);
       void this.runPipeline(uri, {
         abortController: new AbortController(),
@@ -123,13 +120,33 @@ export class RequestQueue {
 
   private applyResult(uri: string, result: AnalysisResult, startVersion: number): void {
     const state = this.dependencies.getDocumentState(uri);
-    const isCurrent = state.isOpen && state.version === startVersion;
-    if (result.kind === "record" && isCurrent) {
-      this.dependencies.applyRecord(uri, result.record);
+    const record = currentRecordOf(result, { state, startVersion });
+    if (record !== undefined) {
+      this.dependencies.applyRecord(uri, record);
     }
   }
 
   private emitActivity(uri: string): void {
     this.listeners.forEach((listener) => listener(uri));
   }
+}
+
+function rejectionOf(state: DocumentState): Exclude<RequestResult, "scheduled"> | undefined {
+  if (!state.isOpen || !state.isSupported) {
+    return "unsupported";
+  }
+  return state.isClean ? undefined : "dirty";
+}
+
+function isAnalyzable(state: DocumentState): boolean {
+  return state.isOpen && state.isSupported && state.isClean;
+}
+
+// A result is current only when the document is still open at the version the pipeline started.
+function currentRecordOf(
+  result: AnalysisResult,
+  origin: { state: DocumentState; startVersion: number },
+): DocumentRecord | undefined {
+  const isCurrent = origin.state.isOpen && origin.state.version === origin.startVersion;
+  return result.kind === "record" && isCurrent ? result.record : undefined;
 }
