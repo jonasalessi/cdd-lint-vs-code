@@ -177,6 +177,7 @@ describe("BinaryResolver", () => {
       ["timeout", timeoutResponse],
       ["not-cdd", { stdout: "git version 2.45.0\n" }],
       ["unsupported-version", { stdout: "cdd v0.0.9\n" }],
+      ["unsupported-version", { stdout: "cdd v0.6.0\n" }],
     ] as const)("gives the failure class %s", async (failureClass, response) => {
       binaryPathSetting = configuredPath;
       fake.respond(configuredPath, response);
@@ -195,6 +196,20 @@ describe("BinaryResolver", () => {
         binaryPath: cddLintOnPath,
       });
       expect(startedFiles()).toEqual([cddOnPath, cddLintOnPath]);
+    });
+
+    it("falls back to the managed binary from a cdd on PATH from v0.6.0 up", async () => {
+      putOnPath(cddOnPath, { stdout: "cdd v0.6.0\n" });
+      mkdirSync(dirname(managedPath), { recursive: true });
+      fake.respond(managedPath, validResponse);
+
+      expect(await createResolver().resolve()).toEqual({
+        kind: "resolved",
+        binaryPath: managedPath,
+      });
+      expect(infoMessages).toContain(
+        `Binary candidate cdd on PATH (${cddOnPath}): unsupported-version`,
+      );
     });
 
     it("logs the failure class of each invalid candidate", async () => {

@@ -111,7 +111,7 @@ If `cdd.binaryPath` is empty, the extension tries these locations in this order 
 2. `cdd-lint` on `PATH`. A `go install` of cdd-lint before `v0.3.0` produces this name. From `v0.3.0`, `go install github.com/jonasalessi/cdd-lint/cmd/cdd@latest` produces `cdd`.
 3. The managed binary that the extension installed. If more than one version is installed, the extension uses the newest valid one.
 
-A binary is valid when `<path> version` completes in 5 seconds and reports version `v0.5.0` or later. A development build (`dev`) is also valid. Earlier releases write a report that the extension cannot read.
+A binary is valid when `<path> version` completes in 5 seconds and reports a version from `v0.5.0` and earlier than `v0.6.0`. A development build (`dev`) is also valid. Earlier releases write a report that the extension cannot read, and a later release can change it. A binary on `PATH` with a version outside this range is skipped, and the extension tries the next location.
 
 ### Installation with your consent
 
@@ -154,7 +154,7 @@ If the check, the download or the installation fails, the current binary stays a
 
 - VS Code 1.90 or later.
 - A trusted workspace. VS Code disables the extension in an untrusted workspace.
-- A `cdd` binary, version `v0.5.0` or later. The extension can install it.
+- A `cdd` binary, version `v0.5.0` or later and earlier than `v0.6.0`. The extension can install it.
 - A `cdd.config.yaml` of version 2 in your project.
 
 **Limitations**
@@ -172,16 +172,16 @@ If the check, the download or the installation fails, the current binary stays a
 
 Open the language status with the `{}` icon in the status bar. The CDD item shows the reason when a file has no scores.
 
-| Status                                                    | Cause                                                                        | Solution                                                                                                  |
-| --------------------------------------------------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `CDD: no cdd.config.yaml`                                 | The file has no `cdd.config.yaml` in its directory or in a parent directory. | Select `Create Configuration` in the status item, or run `cdd init` in the root directory of the project. |
-| `CDD: file not in the CDD configuration`                  | The `languages`, `include` or `exclude` rules leave out the file.            | Change the rules in `cdd.config.yaml`.                                                                    |
-| `CDD: file not supported`                                 | The file is not one that the extension analyzes.                             | See [Which files the extension analyzes](#which-files-the-extension-analyzes).                            |
-| `CDD: binary not found`                                   | No valid `cdd` binary is on `PATH`, and no managed binary is installed.      | Run `CDD: Install Managed Binary`, or run `CDD: Select Binary`.                                           |
-| `CDD: configured binary not valid`                        | The path in `cdd.binaryPath` is not a valid `cdd` binary.                    | Run `CDD: Select Binary`, or clear the setting to use automatic discovery.                                |
-| `CDD: reporter.outputFile is not supported in the editor` | `cdd.config.yaml` sets `reporter.outputFile`.                                | Remove `reporter.outputFile` from the file.                                                               |
-| `CDD: save the file to analyze`                           | The file has unsaved changes and no result yet.                              | Save the file.                                                                                            |
-| `CDD: analysis failed`                                    | The run of the binary failed, or `cdd.config.yaml` is not valid.             | Run `CDD: Show Output` and read the log.                                                                  |
+| Status                                                    | Cause                                                                                                    | Solution                                                                                                  |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `CDD: no cdd.config.yaml`                                 | The file has no `cdd.config.yaml` in its directory or in a parent directory.                             | Select `Create Configuration` in the status item, or run `cdd init` in the root directory of the project. |
+| `CDD: file not in the CDD configuration`                  | The `languages`, `include` or `exclude` rules leave out the file.                                        | Change the rules in `cdd.config.yaml`.                                                                    |
+| `CDD: file not supported`                                 | The file is not one that the extension analyzes.                                                         | See [Which files the extension analyzes](#which-files-the-extension-analyzes).                            |
+| `CDD: binary not found`                                   | No valid `cdd` binary is on `PATH`, and no managed binary is installed.                                  | Run `CDD: Install Managed Binary`, or run `CDD: Select Binary`.                                           |
+| `CDD: configured binary not valid`                        | The path in `cdd.binaryPath` is not a valid `cdd` binary, or its version is outside the supported range. | Run `CDD: Select Binary`, or clear the setting to use automatic discovery.                                |
+| `CDD: reporter.outputFile is not supported in the editor` | `cdd.config.yaml` sets `reporter.outputFile`.                                                            | Remove `reporter.outputFile` from the file.                                                               |
+| `CDD: save the file to analyze`                           | The file has unsaved changes and no result yet.                                                          | Save the file.                                                                                            |
+| `CDD: analysis failed`                                    | The run of the binary failed, or `cdd.config.yaml` is not valid.                                         | Run `CDD: Show Output` and read the log.                                                                  |
 
 Other problems:
 

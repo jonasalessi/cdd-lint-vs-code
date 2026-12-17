@@ -4,7 +4,7 @@
 
 ### Changed
 
-- **Breaking:** the extension needs cdd-lint `v0.5.0` or later, and reads version 2 of its editor contract. An earlier `cdd` is not valid, and a `cdd.config.yaml` of version 1 shows `CDD: analysis failed` until you move it to version 2.
+- **Breaking:** the extension needs cdd-lint `v0.5.0` or later and earlier than `v0.6.0`, and reads version 2 of its editor contract. An earlier or later `cdd` is not valid, a `cdd` on `PATH` outside this range is skipped (#11), and a `cdd.config.yaml` of version 1 shows `CDD: analysis failed` until you move it to version 2.
 - The managed binary is cdd-lint `v0.5.0`, and the update check offers only a release from `v0.5.0` and earlier than `v0.6.0`.
 - The tooltip, the ICP details and the hover name the items of cdd-lint `v0.5.0`, such as `conditional_branch` and `logical_operator`, in place of the metrics.
 

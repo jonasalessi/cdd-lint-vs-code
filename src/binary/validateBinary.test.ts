@@ -82,6 +82,7 @@ describe("validateBinary", () => {
         { error: { code: "ERR_CHILD_PROCESS_STDIO_MAXBUFFER" } },
       ],
       ["unsupported-version", "the release is earlier than v0.5.0", { stdout: "cdd v0.4.0\n" }],
+      ["unsupported-version", "the release is v0.6.0 or later", { stdout: "cdd v0.6.0\n" }],
     ] as const)("gives %s when %s", async (failureClass, _case, response) => {
       expect(await validateWith(response)).toEqual({ isValid: false, failureClass });
     });
