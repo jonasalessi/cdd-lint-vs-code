@@ -181,11 +181,14 @@ describe("classifyRun", () => {
   });
 
   describe("rule 7: the configuration was deleted during the run", () => {
-    it.each(["stat", "open"])("gives failed for the %s error of the configuration", (call) => {
-      const stderr = `cdd: config: ${call} cdd.config.yaml: no such file or directory\n`;
+    it.each(["stat", "GetFileAttributesEx", "open"])(
+      "gives failed for the %s error of the configuration",
+      (call) => {
+        const stderr = `cdd: config: ${call} cdd.config.yaml: no such file or directory\n`;
 
-      expect(classifyStderr(stderr)).toEqual({ kind: "failed" });
-    });
+        expect(classifyStderr(stderr)).toEqual({ kind: "failed" });
+      },
+    );
   });
 
   describe("rule 8: the configuration is not valid", () => {
