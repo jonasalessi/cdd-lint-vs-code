@@ -1,0 +1,39 @@
+import { join, sep } from "node:path";
+import { applyUpdate } from "./applyUpdate";
+import { skipVersion } from "./skippedVersion";
+import type { CurrentBinary, UpdateFlow } from "./updateTypes";
+import { upgradeAdviceOf } from "./upgradeAdvice";
+
+export const updateAction = "Update";
+export const skipAction = "Skip this version";
+
+export function availableMessage(tag: string): string {
+  return `CDD ${tag} is available.`;
+}
+
+// The extension updates only the managed binary. It never replaces a binary from cdd.binaryPath
+// or PATH, also in the "auto" mode: for those it tells how to upgrade.
+export function offer(tag: string, current: CurrentBinary, flow: UpdateFlow): Promise<void> {
+  const isManaged = current.binaryPath.startsWith(join(flow.storageDir, "bin") + sep);
+  return isManaged ? offerUpdate(tag, flow) : adviseUpgrade(tag, current, flow);
+}
+
+async function offerUpdate(tag: string, flow: UpdateFlow): Promise<void> {
+  const answer =
+    flow.mode === "auto"
+      ? updateAction
+      : await flow.ask(availableMessage(tag), [updateAction, skipAction]);
+  if (answer === updateAction) {
+    await applyUpdate(tag, flow);
+  } else if (answer === skipAction) {
+    await skipVersion(tag, flow.state);
+  }
+}
+
+async function adviseUpgrade(tag: string, current: CurrentBinary, flow: UpdateFlow) {
+  const advice = upgradeAdviceOf({ binaryPath: current.binaryPath, homeDir: flow.homeDir });
+  const answer = await flow.ask(`${availableMessage(tag)} ${advice}`, [skipAction]);
+  if (answer === skipAction) {
+    await skipVersion(tag, flow.state);
+  }
+}

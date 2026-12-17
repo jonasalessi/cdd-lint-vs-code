@@ -1,16 +1,13 @@
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import type { BinaryResolution, CacheClearCause } from "../binary/BinaryResolver";
-import type { ConfigResolution } from "../config/ConfigResolver";
-import {
-  analyzeDocument,
-  type AnalysisDependencies,
-  type AnalysisResult,
-  type AnalysisTarget,
-} from "./analyzeDocument";
+import type { BinaryResolution } from "@app/binary/BinaryLocator";
+import type { CacheClearCause } from "@app/binary/BinaryResolver";
+import type { ConfigResolution } from "@app/config/ConfigResolver";
+import type { AnalysisDependencies, AnalysisResult, AnalysisTarget } from "./analysisDependencies";
+import { analyzeDocument } from "./analyzeDocument";
 import { recordOfState } from "./documentRecord";
-import type { CddUnit } from "./report";
 import type { CheckRequest, CheckRun, RunResult } from "./runCddCheck";
+import { violationOf } from "./unitFixtures";
 
 const workspaceFolderPath = join("/", "workspace");
 const configDir = join(workspaceFolderPath, "app");
@@ -20,16 +17,12 @@ const relativePath = "src/order service.ts";
 const binaryPath = join("/", "opt", "bin", "cdd");
 const configNotice = { configPath, workspaceFolderPath };
 
-const unit: CddUnit = {
-  name: "Order",
-  kind: "class",
+const unit = violationOf({
+  files: [relativePath],
   line: 3,
   col: 1,
-  total: 16.5,
-  limit: 10,
-  exceeds: true,
-  metrics: [{ metric: "code_branch", count: 2, score: 2 }],
-};
+  items: [{ id: "conditional_branch", count: 2, points: 1, subtotal: 2 }],
+});
 
 function reportWith(fileEntry: object, reportFields: object = {}): string {
   const files = [{ path: relativePath, language: "typescript", units: [], ...fileEntry }];
@@ -240,7 +233,7 @@ describe("analyzeDocument", () => {
       ["a run that cannot start", { exitCode: null, startError: startError("ENOENT") }],
       [
         "a configuration that was deleted during the run",
-        { stderr: "cdd: config: open cdd.config.yaml: no such file or directory\n", exitCode: 1 },
+        { stderr: "cdd: config: stat cdd.config.yaml: no such file or directory\n", exitCode: 1 },
       ],
     ];
 

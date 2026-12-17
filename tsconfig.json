@@ -13,7 +13,10 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
     "types": ["node"],
-    "noEmit": true
+    "noEmit": true,
+    "paths": {
+      "@app/*": ["./src/*"]
+    }
   },
   "include": ["src/**/*.ts", "contract/**/*.ts"],
   "exclude": ["contract/fixtures"]

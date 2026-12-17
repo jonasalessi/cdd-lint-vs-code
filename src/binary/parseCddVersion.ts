@@ -7,7 +7,8 @@ type ReleaseNumbers = [number, number, number];
 
 const versionLinePattern = /^cdd (\S+)( .*)?$/;
 const releaseTokenPattern = /^v(\d+)\.(\d+)\.(\d+)/;
-const minimumRelease: ReleaseNumbers = [0, 2, 0];
+// v0.5.0 is the first release with version 2 of the editor contract, which the report parser reads.
+const minimumRelease: ReleaseNumbers = [0, 5, 0];
 
 export function parseCddVersion(stdout: string): CddVersion {
   const firstLine = stdout.split(/\r?\n/)[0] ?? "";

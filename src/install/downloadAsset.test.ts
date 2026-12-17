@@ -2,10 +2,12 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { downloadAsset, isAllowedDownloadUrl, type DownloadProgress } from "./downloadAsset";
+import { downloadAsset } from "./downloadAsset";
+import type { DownloadProgress } from "./downloadTypes";
+import { isAllowedDownloadUrl } from "./downloadUrl";
 import { createHttpsGetFake, type FakeRoute } from "./httpsGetFake";
 
-const assetUrl = "https://github.com/jonasalessi/cdd-lint/releases/download/v0.1.0/asset.tar.gz";
+const assetUrl = "https://github.com/jonasalessi/cdd-lint/releases/download/v0.5.0/asset.tar.gz";
 const cdnUrl = "https://release-assets.githubusercontent.com/asset?token=1";
 const body = Buffer.from("archive bytes");
 

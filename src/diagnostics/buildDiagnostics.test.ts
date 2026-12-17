@@ -1,25 +1,12 @@
 import { describe, expect, it } from "vitest";
-import type { DocumentRecord } from "../analysis/documentRecord";
-import type { CddUnit } from "../analysis/report";
+import type { DocumentRecord } from "@app/analysis/documentRecord";
+import type { DocumentUnit } from "@app/analysis/documentUnits";
+import { documentUnitOf, violationOf as unitOf } from "@app/analysis/unitFixtures";
 import { buildDiagnostics, type IcpDiagnostic } from "./buildDiagnostics";
 
 const lineTexts = ["export class Order {", "  isPaid(): boolean {", "\t\treturn true;", "", "   "];
 
-function unitOf(fields: Partial<CddUnit> = {}): CddUnit {
-  return {
-    name: "Order",
-    kind: "class",
-    line: 1,
-    col: 14,
-    total: 12,
-    limit: 10,
-    exceeds: true,
-    metrics: [],
-    ...fields,
-  };
-}
-
-function recordOf(units: CddUnit[], fields: Partial<DocumentRecord> = {}): DocumentRecord {
+function recordOf(units: DocumentUnit[], fields: Partial<DocumentRecord> = {}): DocumentRecord {
   return { state: "measured", units, blocked: false, isStale: false, ...fields };
 }
 
@@ -39,28 +26,34 @@ function onlyDiagnosticOf(record: DocumentRecord): IcpDiagnostic {
 }
 
 describe("buildDiagnostics", () => {
-  it("gives one diagnostic for each unit with exceeds true, and none for the other units", () => {
+  it("gives one diagnostic for each violation, and none for the other units", () => {
     const units = [
       unitOf({ line: 1, name: "Order" }),
-      unitOf({ line: 2, name: "isPaid", total: 4, exceeds: false }),
+      documentUnitOf({ line: 2, name: "isPaid", total: 4 }),
       unitOf({ line: 3, name: "total" }),
     ];
 
     expect(diagnosticsOf(recordOf(units)).map((diagnostic) => diagnostic.line)).toEqual([0, 2]);
   });
 
-  it("formats the message with the kind, the name, the score and the excess", () => {
-    const unit = unitOf({ kind: "func", name: "isPaid", total: 16.5, limit: 10 });
+  it("gives no diagnostic for a unit at its limit", () => {
+    const atLimit = documentUnitOf({ total: 10, limit: 10, status: "at_limit" });
 
-    expect(onlyDiagnosticOf(recordOf([unit])).message).toBe(
-      "func isPaid has ICP 16.5, limit 10 (over by 6.5).",
-    );
+    expect(diagnosticsOf(recordOf([atLimit]))).toEqual([]);
   });
 
-  it("formats the excess as the tooltip does: 0.3 for total 10.3 and limit 10", () => {
-    const diagnostic = onlyDiagnosticOf(recordOf([unitOf({ total: 10.3, limit: 10 })]));
+  it("gives no diagnostic for a violation declared in another file", () => {
+    const elsewhere = unitOf({ name: "Collector", isDeclaredInDocument: false });
 
-    expect(diagnostic.message).toBe("class Order has ICP 10.3, limit 10 (over by 0.3).");
+    expect(diagnosticsOf(recordOf([elsewhere]))).toEqual([]);
+  });
+
+  it("formats the message with the kind, the name, the score and the excess", () => {
+    const unit = unitOf({ kind: "func", name: "isPaid", total: 16, limit: 10 });
+
+    expect(onlyDiagnosticOf(recordOf([unit])).message).toBe(
+      "func isPaid has ICP 16, limit 10 (over by 6).",
+    );
   });
 
   it("gives the severity error when the record is blocked", () => {

@@ -1,4 +1,4 @@
-import type { CacheClearCause } from "../binary/BinaryResolver";
+import type { CacheClearCause } from "@app/binary/BinaryResolver";
 
 export type VisibilityChange = {
   previousUris: ReadonlySet<string>;

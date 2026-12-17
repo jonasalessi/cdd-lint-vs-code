@@ -8,31 +8,31 @@ import { pipeline } from "node:stream/promises";
 import { extract as extractTar } from "tar";
 import yauzl from "yauzl";
 
-const version = "v0.4.0";
+const version = "v0.5.0";
 const releaseUrl = `https://github.com/jonasalessi/cdd-lint/releases/download/${version}`;
 const defaultOutputDirectory = ".cdd-bin";
 
 // Keep these values equal to section 2.5 of the plan and to src/binary/pinnedRelease.ts.
 const assets = {
   "darwin-x64": {
-    name: "cdd_0.4.0_darwin_amd64.tar.gz",
-    sha256: "87deb86562e1283d17306b283f396cfe5701347e9b6e1296cddd8b469c66ef48",
+    name: "cdd_0.5.0_darwin_amd64.tar.gz",
+    sha256: "76c3bcbf250b6873b7d8c4f5bbc05159cb49d7fb1dc20573d380aebdcfefa8a0",
   },
   "darwin-arm64": {
-    name: "cdd_0.4.0_darwin_arm64.tar.gz",
-    sha256: "df2774a049ebe0ce79208253c1d16731c265e986a9a4b6a7e74829ff7d85f823",
+    name: "cdd_0.5.0_darwin_arm64.tar.gz",
+    sha256: "d9bf2f59abe7180d422b25f738a5ffc829aff677c68f71edbf7965ae503cb551",
   },
   "linux-x64": {
-    name: "cdd_0.4.0_linux_amd64.tar.gz",
-    sha256: "070e5c0b943a6198d3d900e0771066b7802b28d47b7cc179d0a407e69598b14c",
+    name: "cdd_0.5.0_linux_amd64.tar.gz",
+    sha256: "33ce99fa24db5984adbd474a3c28f8a68f23b457c0dca8140a34b10c5b5db4b9",
   },
   "linux-arm64": {
-    name: "cdd_0.4.0_linux_arm64.tar.gz",
-    sha256: "6a948574b0d8fb83a94839f4d964d85427b1ad7e6d85925e01bc126276bd3702",
+    name: "cdd_0.5.0_linux_arm64.tar.gz",
+    sha256: "79df0a500bc8f2919a7d718024635022f94633c2539200dec321f367d639a85a",
   },
   "win32-x64": {
-    name: "cdd_0.4.0_windows_amd64.zip",
-    sha256: "70e4299bf2cac326c116522eab260c411f97a015892df1c891096aa8f0c1931a",
+    name: "cdd_0.5.0_windows_amd64.zip",
+    sha256: "951840aefbb6f1fd920d42e3818c809cc2bcd79b37dfa326817b5b5002d6051e",
   },
 };
 

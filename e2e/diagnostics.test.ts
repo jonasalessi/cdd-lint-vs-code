@@ -34,12 +34,12 @@ const sampleRun = runOf("sample.ts");
 
 const orderUnit = fakeUnit("Order", 1);
 // Line 2 of sample.ts is "  total(prices: number[]): number {".
-const totalUnit = fakeUnit("total", 2, { kind: "method", total: 16.5, exceeds: true });
+const totalUnit = fakeUnit("total", 2, { kind: "method", total: 16, status: "violation" });
 const totalLine = 1;
-const totalLabel = "ICP: 16.5 / 10";
+const totalLabel = "ICP: 16 / 10";
 
 const sampleDiagnostics: ShownDiagnostic[] = [
-  { line: totalLine, message: "method total has ICP 16.5, limit 10 (over by 6.5)." },
+  { line: totalLine, message: "method total has ICP 16, limit 10 (over by 6)." },
 ];
 
 // Opens with-config/sample.ts and waits for the diagnostic of the response that `setup` sets.
@@ -103,7 +103,7 @@ suite("diagnostics", () => {
       diagnostic.range,
       new vscode.Range(totalLine, 2, totalLine, lineEnd.character),
     );
-    assert.equal(diagnostic.message, "method total has ICP 16.5, limit 10 (over by 6.5).");
+    assert.equal(diagnostic.message, "method total has ICP 16, limit 10 (over by 6).");
     assert.equal(diagnostic.code, "icp-limit");
     assert.equal(diagnostic.severity, vscode.DiagnosticSeverity.Warning);
   });

@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import type { AnalysisNotifications } from "../analysis/analyzeDocument";
+import type { AnalysisNotifications } from "@app/analysis/analysisDependencies";
 import { createAnalysisNotifications, resetConfigNotifications } from "./analysisNotifications";
 import { NotifyOnce } from "./notifyOnce";
 

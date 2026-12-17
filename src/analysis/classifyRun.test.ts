@@ -8,13 +8,17 @@ const relativePath = "src/order.ts";
 const unit: CddUnit = {
   name: "Order",
   kind: "class",
+  files: [relativePath],
   line: 1,
   col: 8,
-  total: 16.5,
+  side: "production",
+  total: 11,
   limit: 10,
-  exceeds: true,
-  metrics: [{ metric: "code_branch", count: 4, score: 4 }],
+  status: "violation",
+  items: [{ id: "conditional_branch", count: 4, points: 1, subtotal: 4 }],
 };
+
+const documentUnit = { ...unit, occurrences: undefined, isDeclaredInDocument: true };
 
 function fileEntry(changes: Partial<CddFile> = {}): CddFile {
   return { path: relativePath, language: "typescript", units: [unit], ...changes };
@@ -29,7 +33,8 @@ function reportJson(changes: Partial<CddReport> = {}): string {
     partial: false,
     elapsed_ms: 7,
     files: [fileEntry()],
-    summary: { units: 1, violations: 1 },
+    uncovered: [],
+    summary: { units: 1, violations: 1, at_limit: 0 },
     ...changes,
   };
   return JSON.stringify(report);
@@ -87,7 +92,7 @@ describe("classifyRun", () => {
     });
   });
 
-  describe("rule 3: valid report with no file entry", () => {
+  describe("rule 3: valid report with no unit that has code in the file", () => {
     it("gives measured with zero units for an empty files array", () => {
       const run = runResult({ stdout: reportJson({ files: [] }) });
 
@@ -98,10 +103,10 @@ describe("classifyRun", () => {
       });
     });
 
-    it("gives measured with zero units when only another path is in the report", () => {
-      const run = runResult({
-        stdout: reportJson({ files: [fileEntry({ path: "src/other.ts" })] }),
-      });
+    it("gives measured with zero units and blocked false when only another file has units", () => {
+      const otherUnit = { ...unit, files: ["src/other.ts"] };
+      const otherFile = fileEntry({ path: "src/other.ts", units: [otherUnit] });
+      const run = runResult({ stdout: reportJson({ blocked: true, files: [otherFile] }) });
 
       expect(classifyRun(run, relativePath)).toEqual({
         kind: "measured",
@@ -138,7 +143,7 @@ describe("classifyRun", () => {
 
       expect(classifyRun(run, relativePath)).toEqual({
         kind: "measured",
-        units: [unit],
+        units: [documentUnit],
         blocked: false,
       });
     });
@@ -148,15 +153,20 @@ describe("classifyRun", () => {
 
       expect(classifyRun(run, relativePath)).toEqual({
         kind: "measured",
-        units: [unit],
+        units: [documentUnit],
         blocked: true,
       });
     });
 
-    it("keeps a decimal total", () => {
-      const outcome = classifyRun(runResult({ stdout: reportJson() }), relativePath);
+    it("gives a unit declared in another file that has code in the file", () => {
+      const spanningUnit = { ...unit, files: ["src/base.ts", relativePath] };
+      const baseFile = fileEntry({ path: "src/base.ts", units: [spanningUnit] });
+      const run = runResult({ stdout: reportJson({ files: [baseFile] }) });
 
-      expect(outcome).toMatchObject({ units: [{ total: 16.5 }] });
+      expect(classifyRun(run, relativePath)).toMatchObject({
+        kind: "measured",
+        units: [{ name: "Order", isDeclaredInDocument: false }],
+      });
     });
   });
 
@@ -171,8 +181,8 @@ describe("classifyRun", () => {
   });
 
   describe("rule 7: the configuration was deleted during the run", () => {
-    it("gives failed", () => {
-      const stderr = "cdd: config: open cdd.config.yaml: no such file or directory\n";
+    it.each(["stat", "open"])("gives failed for the %s error of the configuration", (call) => {
+      const stderr = `cdd: config: ${call} cdd.config.yaml: no such file or directory\n`;
 
       expect(classifyStderr(stderr)).toEqual({ kind: "failed" });
     });
@@ -181,6 +191,13 @@ describe("classifyRun", () => {
   describe("rule 8: the configuration is not valid", () => {
     it("gives config-error for YAML that the CLI cannot parse", () => {
       const stderr = "cdd: config: cdd.config.yaml: yaml: line 1: did not find expected ']'\n";
+
+      expect(classifyStderr(stderr)).toEqual({ kind: "config-error" });
+    });
+
+    it("gives config-error for a configuration of version 1", () => {
+      const stderr =
+        "cdd: config: cdd.config.yaml: version: got 1, want 2; run `cdd init --force`\n";
 
       expect(classifyStderr(stderr)).toEqual({ kind: "config-error" });
     });
@@ -210,10 +227,10 @@ describe("classifyRun", () => {
     });
 
     it("gives failed for a report that fails validation", () => {
-      const invalidReport = reportJson().replace('"total":16.5', '"total":"16.5"');
+      const invalidReport = reportJson().replace('"total":11', '"total":"11"');
       const run = runResult({ stdout: invalidReport });
 
-      expect(invalidReport).toContain('"total":"16.5"');
+      expect(invalidReport).toContain('"total":"11"');
       expect(classifyRun(run, relativePath)).toEqual({ kind: "failed" });
     });
   });

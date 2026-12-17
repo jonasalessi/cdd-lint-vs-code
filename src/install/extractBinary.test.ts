@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildTarGz, buildZip, type ArchiveEntry } from "./archiveFixtures";
 import { extractBinary } from "./extractBinary";
 
-const binaryContent = "#!/bin/sh\necho cdd v0.1.0\n";
+const binaryContent = "#!/bin/sh\necho cdd v0.5.0\n";
 const otherEntries: ArchiveEntry[] = [
   { name: "./LICENSE", content: "license" },
   { name: "./README.md", content: "readme" },

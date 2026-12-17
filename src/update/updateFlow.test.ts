@@ -4,10 +4,10 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { ExecFileFunction } from "../binary/validateBinary";
-import { buildTarGz } from "../install/archiveFixtures";
-import type { HttpsGetFunction } from "../install/downloadAsset";
-import { createHttpsGetFake, type FakeRoute } from "../install/httpsGetFake";
+import type { ExecFileFunction } from "@app/binary/validateBinary";
+import { buildTarGz } from "@app/install/archiveFixtures";
+import type { HttpsGetFunction } from "@app/install/downloadTypes";
+import { createHttpsGetFake, type FakeRoute } from "@app/install/httpsGetFake";
 import {
   binaryContent,
   existingBinaryIsValid,
@@ -15,10 +15,12 @@ import {
   noBinaryIsValid,
   storageContentOf,
   writeStorageFile,
-} from "../install/installTestSupport";
+} from "@app/install/installTestSupport";
 import { latestReleaseUrl } from "./latestReleaseTag";
 import { checksumsUrlOf } from "./updateAssetOf";
-import { checkForUpdate, skippedTagKey, type UpdateFlow, type UpdateMode } from "./updateFlow";
+import { skippedTagKey } from "./skippedVersion";
+import { checkForUpdate } from "./updateFlow";
+import type { UpdateFlow, UpdateMode } from "./updateTypes";
 
 type Ask = { message: string; actions: string[] };
 
@@ -30,16 +32,16 @@ type FlowOptions = {
   httpsGet?: HttpsGetFunction;
 };
 
-const assetName = "cdd_0.4.1_linux_amd64.tar.gz";
-const assetUrl = `https://github.com/jonasalessi/cdd-lint/releases/download/v0.4.1/${assetName}`;
+const assetName = "cdd_0.5.1_linux_amd64.tar.gz";
+const assetUrl = `https://github.com/jonasalessi/cdd-lint/releases/download/v0.5.1/${assetName}`;
 const archive = buildTarGz(goodTarEntries);
 const archiveSha256 = createHash("sha256").update(archive).digest("hex");
 const tagLocation = (tag: string) => `https://github.com/jonasalessi/cdd-lint/releases/tag/${tag}`;
 
 function releaseRoutes(sha256 = archiveSha256): Record<string, FakeRoute> {
   return {
-    [latestReleaseUrl]: { status: 302, location: tagLocation("v0.4.1") },
-    [checksumsUrlOf("v0.4.1")]: { status: 200, body: Buffer.from(`${sha256}  ${assetName}\n`) },
+    [latestReleaseUrl]: { status: 302, location: tagLocation("v0.5.1") },
+    [checksumsUrlOf("v0.5.1")]: { status: 200, body: Buffer.from(`${sha256}  ${assetName}\n`) },
     [assetUrl]: { status: 200, body: archive },
   };
 }
@@ -68,8 +70,8 @@ describe("checkForUpdate", () => {
   beforeEach(async () => {
     tempDir = await mkdtemp(join(tmpdir(), "cdd-update-"));
     storageDir = join(tempDir, "globalStorage");
-    managedPath = join(storageDir, "bin", "v0.4.0", "cdd");
-    await writeStorageFile(storageDir, "bin/v0.4.0/cdd", "pinned binary");
+    managedPath = join(storageDir, "bin", "v0.5.0", "cdd");
+    await writeStorageFile(storageDir, "bin/v0.5.0/cdd", "pinned binary");
     routes = releaseRoutes();
     requestedUrls = [];
     storedValues = new Map();
@@ -118,8 +120,8 @@ describe("checkForUpdate", () => {
     expect(informations).toEqual([]);
     expect(updatedEvents).toBe(0);
     expect(await storageContentOf(join(storageDir, "bin"))).toEqual({
-      "v0.4.0/": "",
-      "v0.4.0/cdd": "pinned binary",
+      "v0.5.0/": "",
+      "v0.5.0/cdd": "pinned binary",
     });
   }
 
@@ -135,13 +137,13 @@ describe("checkForUpdate", () => {
     await checkForUpdate(flowWith());
 
     expect(asks).toEqual([
-      { message: "CDD v0.4.1 is available.", actions: ["Update", "Skip this version"] },
+      { message: "CDD v0.5.1 is available.", actions: ["Update", "Skip this version"] },
     ]);
     expect(requestedUrls).toEqual([latestReleaseUrl]);
   });
 
   it("requirement 3: shows nothing for a release out of the supported range", async () => {
-    routes[latestReleaseUrl] = { status: 302, location: tagLocation("v0.5.0") };
+    routes[latestReleaseUrl] = { status: 302, location: tagLocation("v0.6.0") };
 
     await checkForUpdate(flowWith());
 
@@ -152,12 +154,12 @@ describe("checkForUpdate", () => {
     await checkForUpdate(flowWith({ answer: "Update" }));
 
     expect(updatedEvents).toBe(1);
-    expect(informations).toEqual(["CDD v0.4.1 is installed."]);
+    expect(informations).toEqual(["CDD v0.5.1 is installed."]);
     expect(await storageContentOf(join(storageDir, "bin"))).toEqual({
-      "v0.4.0/": "",
-      "v0.4.0/cdd": "pinned binary",
-      "v0.4.1/": "",
-      "v0.4.1/cdd": binaryContent,
+      "v0.5.0/": "",
+      "v0.5.0/cdd": "pinned binary",
+      "v0.5.1/": "",
+      "v0.5.1/cdd": binaryContent,
     });
   });
 
@@ -170,7 +172,7 @@ describe("checkForUpdate", () => {
 
   it("requirement 4: Skip this version stops the offer of that version", async () => {
     await checkForUpdate(flowWith({ answer: "Skip this version" }));
-    expect(storedValues.get(skippedTagKey)).toBe("v0.4.1");
+    expect(storedValues.get(skippedTagKey)).toBe("v0.5.1");
     asks = [];
 
     await checkForUpdate(flowWith());
@@ -186,7 +188,7 @@ describe("checkForUpdate", () => {
     await expectNoUpdate();
     expect(executedFiles.filter((file) => file.includes("staging-"))).toEqual([]);
     expect(logLines).toEqual([
-      `CDD v0.4.1 was not installed: The SHA-256 of ${assetName} is not equal to the expected value.`,
+      `CDD v0.5.1 was not installed: The SHA-256 of ${assetName} is not equal to the expected value.`,
     ]);
   });
 
@@ -198,7 +200,7 @@ describe("checkForUpdate", () => {
   });
 
   it.each([
-    ["the checksums file", checksumsUrlOf("v0.4.1")],
+    ["the checksums file", checksumsUrlOf("v0.5.1")],
     ["the archive", assetUrl],
   ])("requirement 7: keeps the binary and shows nothing when %s fails", async (_file, url) => {
     routes[url] = { status: 404 };
@@ -230,7 +232,7 @@ describe("checkForUpdate", () => {
 
     expect(asks).toEqual([
       {
-        message: "CDD v0.4.1 is available. Upgrade it with `brew upgrade cdd`.",
+        message: "CDD v0.5.1 is available. Upgrade it with `brew upgrade cdd`.",
         actions: ["Skip this version"],
       },
     ]);

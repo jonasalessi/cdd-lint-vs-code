@@ -1,5 +1,6 @@
-import type { DocumentRecord } from "../analysis/documentRecord";
-import type { CddOccurrence } from "../analysis/report";
+import type { DocumentRecord } from "@app/analysis/documentRecord";
+import type { CddOccurrence } from "@app/analysis/report";
+import { lineLabelOf } from "./lineLabel";
 import { scoredOccurrencesOf } from "./scoredOccurrences";
 
 export type LineDetailSource = {
@@ -14,49 +15,23 @@ export type LineDetail = {
   label: string;
 };
 
-type MetricCounts = Map<string, number>;
-
 export function buildLineDetails(source: LineDetailSource): LineDetail[] {
   if (!source.showDetails) {
     return [];
   }
   const occurrences = scoredOccurrencesOf(source.record)
     .map(({ occurrence }) => occurrence)
-    .filter((occurrence) => isLineOfDocument(occurrence.line - 1, source.lineCount));
+    .filter(({ line }) => line >= 1 && line <= source.lineCount);
   return [...groupByLine(occurrences)]
     .sort(([firstLine], [secondLine]) => firstLine - secondLine)
-    .map(([line, lineOccurrences]) => ({ line: line - 1, label: labelOf(lineOccurrences) }));
-}
-
-function isLineOfDocument(line: number, lineCount: number): boolean {
-  return line >= 0 && line < lineCount;
+    .map(([line, lineOccurrences]) => ({ line: line - 1, label: lineLabelOf(lineOccurrences) }));
 }
 
 function groupByLine(occurrences: CddOccurrence[]): Map<number, CddOccurrence[]> {
   const occurrencesOfLine = new Map<number, CddOccurrence[]>();
-  occurrences.forEach((occurrence) => {
-    occurrencesOfLine.set(occurrence.line, [
-      ...(occurrencesOfLine.get(occurrence.line) ?? []),
-      occurrence,
-    ]);
-  });
+  for (const occurrence of occurrences) {
+    const lineOccurrences = occurrencesOfLine.get(occurrence.line) ?? [];
+    occurrencesOfLine.set(occurrence.line, [...lineOccurrences, occurrence]);
+  }
   return occurrencesOfLine;
-}
-
-function labelOf(occurrences: CddOccurrence[]): string {
-  const metricParts = [...countByMetric(occurrences)].map(
-    ([metric, count]) => `${String(count)} ${metric}`,
-  );
-  return `+${String(scoreOf(occurrences))} ICP · ${metricParts.join(", ")}`;
-}
-
-function scoreOf(occurrences: CddOccurrence[]): number {
-  const score = occurrences.reduce((sum, occurrence) => sum + occurrence.score, 0);
-  return Number(score.toFixed(2));
-}
-
-function countByMetric(occurrences: CddOccurrence[]): MetricCounts {
-  const counts: MetricCounts = new Map();
-  occurrences.forEach(({ metric, count }) => counts.set(metric, (counts.get(metric) ?? 0) + count));
-  return counts;
 }

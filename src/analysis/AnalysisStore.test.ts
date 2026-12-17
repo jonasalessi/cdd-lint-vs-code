@@ -1,23 +1,14 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { AnalysisStore } from "./AnalysisStore";
-import type { RunOutcome } from "./classifyRun";
+import type { RunOutcome } from "./runOutcome";
 import { recordOfOutcome, recordOfState } from "./documentRecord";
-import type { CddUnit } from "./report";
-import type { ContentChange } from "./shiftUnits";
+import { violationOf } from "./unitFixtures";
+import type { ContentChange } from "./contentChange";
 
 const orderUri = "file:///project/src/order.ts";
 const invoiceUri = "file:///project/src/invoice.ts";
 
-const unit: CddUnit = {
-  name: "Order",
-  kind: "class",
-  line: 3,
-  col: 1,
-  total: 16.5,
-  limit: 10,
-  exceeds: true,
-  metrics: [],
-};
+const unit = violationOf({ line: 3, col: 1 });
 
 const measured: RunOutcome = { kind: "measured", units: [unit], blocked: true };
 const lineAddedAbove: ContentChange = {

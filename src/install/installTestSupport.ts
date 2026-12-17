@@ -2,8 +2,8 @@ import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
-import { validVersionOutput } from "../binary/execFileFake";
-import type { ExecFileFunction } from "../binary/validateBinary";
+import { validVersionOutput } from "@app/binary/execFileFake";
+import type { ExecFileFunction } from "@app/binary/validateBinary";
 import { buildTarGz, buildZip, type ArchiveEntry } from "./archiveFixtures";
 import type { FakeRoute } from "./httpsGetFake";
 import type { AssetTable, InstallAsset } from "./selectAsset";
@@ -16,10 +16,10 @@ export type ServedArchive = {
   routes: Record<string, FakeRoute>;
 };
 
-export const binaryContent = "#!/bin/sh\necho cdd v0.4.0\n";
+export const binaryContent = "#!/bin/sh\necho cdd v0.5.0\n";
 export const cdnUrl = "https://release-assets.githubusercontent.com/asset?token=1";
 
-const releaseUrl = "https://github.com/jonasalessi/cdd-lint/releases/download/v0.4.0";
+const releaseUrl = "https://github.com/jonasalessi/cdd-lint/releases/download/v0.5.0";
 
 export const goodTarEntries: ArchiveEntry[] = [
   { name: "./cdd", content: binaryContent },
@@ -85,7 +85,7 @@ function serve(hostKey: string, name: string, archive: Buffer): ServedArchive {
   const url = `${releaseUrl}/${name}`;
   const sha256 = createHash("sha256").update(archive).digest("hex");
   return {
-    asset: { name, sha256, url, version: "v0.4.0" },
+    asset: { name, sha256, url, version: "v0.5.0" },
     assets: { [hostKey]: { name, sha256 } },
     routes: {
       [url]: { status: 302, location: cdnUrl },

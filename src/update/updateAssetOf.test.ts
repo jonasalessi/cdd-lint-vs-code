@@ -2,7 +2,7 @@ import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createHttpsGetFake, type FakeRoute } from "../install/httpsGetFake";
+import { createHttpsGetFake, type FakeRoute } from "@app/install/httpsGetFake";
 import { checksumsUrlOf, updateAssetOf } from "./updateAssetOf";
 
 const releaseUrl = "https://github.com/jonasalessi/cdd-lint/releases/download/v0.4.1";

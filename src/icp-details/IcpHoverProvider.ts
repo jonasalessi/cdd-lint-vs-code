@@ -1,7 +1,7 @@
 import * as vscode from "vscode";
-import type { AnalysisStore } from "../analysis/AnalysisStore";
-import { supportedDocumentSelectors } from "../analysis/isSupportedDocument";
-import { markdownOfLines } from "../markdown/markdownOfLines";
+import type { AnalysisStore } from "@app/analysis/AnalysisStore";
+import { supportedDocumentSelectors } from "@app/analysis/isSupportedDocument";
+import { markdownOfLines } from "@app/markdown/markdownOfLines";
 import { buildHoverLines } from "./buildHoverLines";
 
 export class IcpHoverProvider implements vscode.HoverProvider, vscode.Disposable {

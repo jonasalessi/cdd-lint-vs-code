@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { runCddCheck, type RunResult } from "../src/analysis/runCddCheck";
+import { runCddCheck, type RunResult } from "@app/analysis/runCddCheck";
 import { cddBinaryPath } from "./cddBinaryPath";
 
 export type CheckTarget = {

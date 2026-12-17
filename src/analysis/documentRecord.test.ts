@@ -1,18 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { RunOutcome } from "./classifyRun";
+import type { RunOutcome } from "./runOutcome";
 import { recordOfOutcome, recordOfState } from "./documentRecord";
-import type { CddUnit } from "./report";
+import { violationOf } from "./unitFixtures";
 
-const unit: CddUnit = {
-  name: "Order",
-  kind: "class",
-  line: 3,
-  col: 1,
-  total: 16.5,
-  limit: 10,
-  exceeds: true,
-  metrics: [{ metric: "code_branch", count: 2, score: 2 }],
-};
+const unit = violationOf({ line: 3, col: 1 });
 
 const outcomesAndStates: [RunOutcome, string][] = [
   [{ kind: "measured", units: [unit], blocked: true }, "measured"],

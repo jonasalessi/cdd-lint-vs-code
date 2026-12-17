@@ -4,11 +4,8 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createExecFileFake, validResponse, type ExecFileFake } from "./execFileFake";
 import { managedBinaryPath } from "./managedBinaryPath";
-import {
-  managedBinaryCandidates,
-  managedVersionsOf,
-  newestValidManagedBinary,
-} from "./managedVersions";
+import { managedVersionsOf } from "./managedVersionFolders";
+import { managedBinaryCandidates, newestValidManagedBinary } from "./managedVersions";
 
 describe("managedVersions", () => {
   let storageDir: string;
@@ -47,7 +44,7 @@ describe("managedVersions", () => {
   describe("managedBinaryCandidates", () => {
     it("gives the path of the pinned version when bin/ has no version folder", async () => {
       expect(await managedBinaryCandidates({ storageDir, platform: "linux" })).toEqual([
-        pathOf("v0.4.0"),
+        pathOf("v0.5.0"),
       ]);
     });
 

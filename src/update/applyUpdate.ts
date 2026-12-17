@@ -1,8 +1,5 @@
-import {
-  installManagedBinary,
-  type InstallDependencies,
-  type InstallOutcome,
-} from "../install/installManagedBinary";
+import { installManagedBinary } from "@app/install/installManagedBinary";
+import type { InstallDependencies, InstallOutcome } from "@app/install/installTypes";
 import { updateAssetOf } from "./updateAssetOf";
 
 export type UpdateInstall = InstallDependencies & {

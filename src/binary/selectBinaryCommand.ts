@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
-import { validateBinary, type BinaryFailureClass, type ExecFileFunction } from "./validateBinary";
+import type { BinaryFailureClass } from "./binaryFailureClass";
+import { validateBinary, type ExecFileFunction } from "./validateBinary";
 
 export function registerSelectBinaryCommand(execFile: ExecFileFunction): vscode.Disposable {
   return vscode.commands.registerCommand("cdd.selectBinary", () => selectBinary(execFile));

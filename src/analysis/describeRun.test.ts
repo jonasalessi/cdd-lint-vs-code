@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { RunOutcome } from "./classifyRun";
+import type { RunOutcome } from "./runOutcome";
 import { describeRun, describeRunFailure, type ClassifiedRun } from "./describeRun";
 import type { RunResult } from "./runCddCheck";
 

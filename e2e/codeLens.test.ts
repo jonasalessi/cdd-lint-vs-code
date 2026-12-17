@@ -19,6 +19,7 @@ import {
   waitForShownScores,
   type ShownScore,
 } from "./helpers/codeLens";
+import { cddDiagnosticsOf } from "./helpers/diagnostics";
 import { settle } from "./helpers/waitFor";
 import {
   activateExtension,
@@ -35,17 +36,18 @@ const sampleRun = runOf("sample.ts");
 const orderUnit = fakeUnit("Order", 1);
 const isPaidUnit = fakeUnit("isPaid", 7, {
   kind: "func",
-  total: 16.5,
-  exceeds: true,
-  metrics: [
-    { metric: "code_branch", count: 3, score: 16.5 },
-    { metric: "coupling", count: 0, score: 0 },
+  total: 16,
+  status: "violation",
+  items: [
+    { id: "conditional_branch", count: 3, points: 1, subtotal: 3 },
+    { id: "contextual_coupling", count: 13, points: 1, subtotal: 13 },
+    { id: "loop", count: 0, points: 1, subtotal: 0 },
   ],
 });
 
 const sampleScores: ShownScore[] = [
   { line: 0, title: "ICP: 4 / 10" },
-  { line: 6, title: "ICP: 16.5 / 10" },
+  { line: 6, title: "ICP: 16 / 10" },
 ];
 
 // Opens with-config/sample.ts and waits for the scores of the response that `setup` sets.
@@ -114,7 +116,7 @@ suite("CodeLens", () => {
 
     await waitForShownScores(editor.document, [
       { line: 1, title: "ICP: 4 / 10" },
-      { line: 7, title: "ICP: 16.5 / 10" },
+      { line: 7, title: "ICP: 16 / 10" },
     ]);
   });
 
@@ -122,18 +124,28 @@ suite("CodeLens", () => {
     const restoreSample = rememberFile(workspacePath("with-config", "sample.ts"));
     try {
       const editor = await openSampleWithScores();
-      const savedUnit = fakeUnit("Order", 2, { total: 12.25, exceeds: true });
+      const savedUnit = fakeUnit("Order", 2, { total: 12, status: "violation" });
       setFakeResponse({ stdout: reportOf("sample.ts", [savedUnit]) });
       await insertText(editor, 0, "// saved\n");
 
       await editor.document.save();
 
       await waitForRuns(2);
-      await waitForShownScores(editor.document, [{ line: 1, title: "ICP: 12.25 / 10" }]);
+      await waitForShownScores(editor.document, [{ line: 1, title: "ICP: 12 / 10" }]);
       await closeActiveEditor();
     } finally {
       restoreSample();
     }
+  });
+
+  test("a unit at its limit has a marked score and no diagnostic", async () => {
+    const atLimitUnit = fakeUnit("Order", 1, { total: 10, status: "at_limit" });
+    setFakeResponse({ stdout: reportOf("sample.ts", [atLimitUnit]) });
+    const editor = await openWorkspaceFile("with-config", "sample.ts");
+    await waitForRuns(1);
+
+    await waitForShownScores(editor.document, [{ line: 0, title: "ICP: 10 / 10 (at limit)" }]);
+    assert.deepEqual(cddDiagnosticsOf(editor.document.uri), []);
   });
 
   test("with cdd.showCodeLens false, the provider returns no lenses", async () => {

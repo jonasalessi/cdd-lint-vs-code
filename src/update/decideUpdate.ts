@@ -1,4 +1,4 @@
-import { compareReleases, parseStableTag, type ReleaseVersion } from "../binary/releaseVersion";
+import { compareReleases, parseStableTag, type ReleaseVersion } from "@app/binary/releaseVersion";
 
 export type UpdateFacts = {
   latestTag: string;
@@ -9,8 +9,8 @@ export type UpdateFacts = {
 
 // The releases whose output the extension reads correctly. Move it with the contract tests.
 export const supportedRange = {
-  minimum: [0, 2, 0],
-  belowVersion: [0, 5, 0],
+  minimum: [0, 5, 0],
+  belowVersion: [0, 6, 0],
 } as const satisfies Record<string, ReleaseVersion["numbers"]>;
 
 // The release to offer, or undefined. A development build of cdd has no stable version.
