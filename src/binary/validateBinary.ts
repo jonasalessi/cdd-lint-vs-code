@@ -1,9 +1,7 @@
 import type { ExecFileException } from "node:child_process";
 import { isAbsolute } from "node:path";
+import { failureClassOf, type BinaryFailureClass } from "./binaryFailureClass";
 import { parseCddVersion } from "./parseCddVersion";
-
-export type BinaryFailureClass =
-  "not-absolute" | "not-found" | "not-executable" | "timeout" | "not-cdd" | "unsupported-version";
 
 export type BinaryValidation =
   | { isValid: true; binaryPath: string; versionToken: string; isDevBuild: boolean }
@@ -42,8 +40,6 @@ const versionRunOptions: VersionRunOptions = {
   windowsHide: true,
   encoding: "utf8",
 };
-const notFoundCodes = ["ENOENT", "ENOTDIR"];
-const nodeErrorCodePrefix = "ERR_";
 
 export async function validateBinary(
   binaryPath: string,
@@ -75,22 +71,6 @@ function validateVersionRun(binaryPath: string, run: VersionRun): BinaryValidati
   return version.kind === "supported"
     ? { isValid: true, binaryPath, versionToken: version.token, isDevBuild: version.isDevBuild }
     : invalid(version.kind);
-}
-
-function failureClassOf(error: ExecFileException): BinaryFailureClass {
-  if (error.killed === true) {
-    return "timeout";
-  }
-  return isStartError(error.code) ? startFailureClassOf(error.code) : "not-cdd";
-}
-
-// Node sets a system error code (ENOENT, EACCES) only when the process did not start.
-function isStartError(code: ExecFileException["code"]): code is string {
-  return typeof code === "string" && !code.startsWith(nodeErrorCodePrefix);
-}
-
-function startFailureClassOf(code: string): BinaryFailureClass {
-  return notFoundCodes.includes(code) ? "not-found" : "not-executable";
 }
 
 function invalid(failureClass: BinaryFailureClass): BinaryValidation {

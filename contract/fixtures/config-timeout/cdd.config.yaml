@@ -1,14 +1,20 @@
-version: 1
+version: 2
 project_type: greenfield
-metrics:
+units:
+  typescript: type
+items:
   typescript:
     ".*":
-      code_branch: 1.0
-      condition: 1.0
-      exception_handling: 1.0
-      internal_coupling: 1.0
-      external_coupling: 0.5
-      inheritance: 1.0
+      conditional_branch: 1
+      switch_case: 1
+      conditional_expression: 1
+      loop: 1
+      exception_handling: 1
+      logical_operator: 1
+      optional_chaining: 0
+      contextual_coupling: 1
+      function_argument: 1
+      inheritance: 1
 icp-limits:
   typescript:
     ".*": 10
@@ -25,3 +31,4 @@ internal_coupling:
 include: []
 exclude:
   - "**/excluded/**"
+tests: []

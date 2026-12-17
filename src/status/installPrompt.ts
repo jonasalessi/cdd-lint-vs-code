@@ -1,6 +1,6 @@
-import { pinnedVersion } from "../binary/pinnedRelease";
-import { installAction, selectBinaryAction } from "../install/installFlow";
-import { noAssetMessage, selectAsset, type InstallHost } from "../install/selectAsset";
+import { pinnedVersion } from "@app/binary/pinnedRelease";
+import { installAction, selectBinaryAction } from "@app/install/installMessages";
+import { noAssetMessage, selectAsset, type InstallHost } from "@app/install/selectAsset";
 import type { NotifyOnce } from "./notifyOnce";
 
 export type MessageFunction = (

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { DocumentRecord } from "../analysis/documentRecord";
-import type { CddOccurrence } from "../analysis/report";
+import type { DocumentRecord } from "@app/analysis/documentRecord";
+import type { CddOccurrence } from "@app/analysis/report";
 import { buildLineDetails, type LineDetail } from "./buildLineDetails";
 import { occurrenceOf, recordOf, unitOf } from "./occurrenceFixtures";
 
@@ -16,26 +16,28 @@ describe("buildLineDetails", () => {
   it("gives one detail on the 0-based first line of an occurrence", () => {
     const details = detailsOfOccurrences([occurrenceOf({ line: 4, end_line: 10 })]);
 
-    expect(details).toEqual([{ line: 3, label: "+1 ICP · 1 code_branch" }]);
+    expect(details).toEqual([{ line: 3, label: "+1 ICP · 1 conditional_branch" }]);
   });
 
   it("groups the occurrences of one line into one label, in the order of the report", () => {
     const details = detailsOfOccurrences([
-      occurrenceOf({ line: 5, metric: "code_branch" }),
-      occurrenceOf({ line: 5, metric: "condition" }),
-      occurrenceOf({ line: 5, metric: "condition" }),
+      occurrenceOf({ line: 5, item: "conditional_branch" }),
+      occurrenceOf({ line: 5, item: "logical_operator" }),
+      occurrenceOf({ line: 5, item: "logical_operator" }),
     ]);
 
-    expect(details).toEqual([{ line: 4, label: "+3 ICP · 1 code_branch, 2 condition" }]);
+    expect(details).toEqual([
+      { line: 4, label: "+3 ICP · 1 conditional_branch, 2 logical_operator" },
+    ]);
   });
 
-  it("adds decimal scores with no rounding error", () => {
+  it("adds the points and the counts of the occurrences of one item", () => {
     const details = detailsOfOccurrences([
-      occurrenceOf({ metric: "external_coupling", score: 0.1 }),
-      occurrenceOf({ metric: "external_coupling", score: 0.2 }),
+      occurrenceOf({ item: "contextual_coupling", count: 2, points: 2 }),
+      occurrenceOf({ item: "contextual_coupling", points: 1 }),
     ]);
 
-    expect(details[0]?.label).toBe("+0.3 ICP · 2 external_coupling");
+    expect(details[0]?.label).toBe("+3 ICP · 3 contextual_coupling");
   });
 
   it("sorts the details by line across units", () => {
@@ -47,9 +49,9 @@ describe("buildLineDetails", () => {
     expect(detailsOf(record).map((detail) => detail.line)).toEqual([1, 4, 8]);
   });
 
-  it("skips an occurrence with a score of 0", () => {
+  it("skips an occurrence with 0 points", () => {
     const details = detailsOfOccurrences([
-      occurrenceOf({ line: 4, score: 0 }),
+      occurrenceOf({ line: 4, points: 0 }),
       occurrenceOf({ line: 6 }),
     ]);
 

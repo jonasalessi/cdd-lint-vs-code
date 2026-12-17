@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
-import type { RequestQueue, RequestResult } from "./requestQueue";
+import type { RequestResult } from "./documentState";
+import type { RequestQueue } from "./requestQueue";
 
 const messageOfIgnoredRequest: Record<Exclude<RequestResult, "scheduled">, string> = {
   dirty: "Save the file to update its ICP scores.",

@@ -121,8 +121,8 @@ describe("BinaryResolver", () => {
       rmSync(cddOnPath);
       rmSync(cddLintOnPath);
       const location = { storageDir, platform: hostPlatform };
-      const brokenUpdate = managedBinaryPath(location, "v0.4.2");
-      const update = managedBinaryPath(location, "v0.4.1");
+      const brokenUpdate = managedBinaryPath(location, "v0.5.2");
+      const update = managedBinaryPath(location, "v0.5.1");
       [brokenUpdate, update, managedPath].forEach((path) =>
         mkdirSync(dirname(path), { recursive: true }),
       );

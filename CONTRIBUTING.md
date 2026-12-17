@@ -94,7 +94,7 @@ If a new cdd-lint release changes its output, the contract tests fail first. Sta
 ## Prerequisites
 
 - Node.js 22 or later, and npm.
-- A `cdd` binary on `PATH`, version `v0.2.0` or later. The contract tests run this binary.
+- A `cdd` binary on `PATH`, version `v0.5.0` or later. The contract tests run this binary.
 - The `code` command on `PATH`. To add it, run `Shell Command: Install 'code' command in PATH` from the VS Code command palette.
 
 Install the dependencies:
@@ -135,7 +135,7 @@ code --uninstall-extension jonasalessi.cdd-lint-vscode
 ## Check that the extension works
 
 1. Open a supported file. An ICP score appears above the first line of each code unit, with no save.
-2. Hover over a score. The tooltip shows the metrics of the score.
+2. Hover over a score. The tooltip shows the items of the score.
 3. Open the language status with the `{}` icon in the status bar. The CDD item shows the highest ICP score of the file.
 4. Make a code unit exceed its limit and save the file. The Problems panel shows a `CDD` diagnostic.
 5. Run `CDD: Show Output`. The Output Channel shows each run of the binary.
@@ -173,6 +173,7 @@ The extension-host tests open VS Code windows. Do not use the keyboard or the mo
 - Write the tests of a module together with the module. Unit tests are next to the code, in `src/**/*.test.ts`.
 - Keep a function small, with one responsibility and a maximum of 4 parameters.
 - Keep one responsibility in each file. The folders in `src/` are feature-based.
+- Import a file of another feature folder with `@app/<feature>/<file>`, which `tsconfig.json` maps to `src/`. Import a file of the same folder with `./<file>`. ESLint rejects `../` imports.
 - Import `vscode` only in the adapter files that `eslint.config.mjs` lists. Put all decision logic in the other files, so that unit tests cover it.
 - The extension never calculates ICP. The `cdd` binary is the only source of the scores.
 - Keep the hand-kept lists equal. `pinnedAssets` in `src/binary/pinnedRelease.ts` must equal `assets` in `scripts/fetch-cdd.mjs`. A file added to the VSIX goes in both `.vscodeignore` and `allowedFiles` of `scripts/check-vsix.mjs`.

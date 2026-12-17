@@ -1,5 +1,5 @@
-import type { RunOutcome } from "./classifyRun";
-import type { CddUnit } from "./report";
+import type { RunOutcome } from "./runOutcome";
+import type { DocumentUnit } from "./documentUnits";
 
 export type RecordState =
   | "measured"
@@ -14,7 +14,7 @@ export type RecordState =
 export type DocumentRecord = {
   state: RecordState;
   detail?: string;
-  units: CddUnit[];
+  units: DocumentUnit[];
   blocked: boolean;
   isStale: boolean;
 };

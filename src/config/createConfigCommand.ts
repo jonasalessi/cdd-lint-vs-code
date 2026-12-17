@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import * as vscode from "vscode";
-import type { BinaryResolver } from "../binary/BinaryResolver";
+import type { BinaryResolver } from "@app/binary/BinaryResolver";
 import { planConfigCreation, rootConfigPath, type ConfigCreationPlan } from "./planConfigCreation";
 
 type InitRun = Extract<ConfigCreationPlan, { kind: "run-init" }>;

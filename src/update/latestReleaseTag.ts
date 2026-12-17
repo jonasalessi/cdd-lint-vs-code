@@ -1,4 +1,4 @@
-import type { DownloadResponse, HttpsGetFunction } from "../install/downloadAsset";
+import type { DownloadResponse, HttpsGetFunction } from "@app/install/downloadTypes";
 
 export const latestReleaseUrl = "https://github.com/jonasalessi/cdd-lint/releases/latest";
 

@@ -1,19 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { recordOfState, type DocumentRecord } from "../analysis/documentRecord";
-import type { CddUnit } from "../analysis/report";
+import { recordOfState, type DocumentRecord } from "@app/analysis/documentRecord";
+import type { DocumentUnit } from "@app/analysis/documentUnits";
+import { documentUnitOf } from "@app/analysis/unitFixtures";
 import { statusText, type StatusInput } from "./statusText";
 
-function unit(name: string, total: number, limit: number): CddUnit {
-  return {
-    name,
-    kind: "class",
-    line: 1,
-    col: 1,
-    total,
-    limit,
-    exceeds: total > limit,
-    metrics: [],
-  };
+function unit(name: string, total: number, limit: number): DocumentUnit {
+  return documentUnitOf({ name, total, limit, status: total > limit ? "violation" : "ok" });
 }
 
 function inputWith(fields: Partial<StatusInput>): StatusInput {
@@ -68,10 +60,10 @@ describe("statusText", () => {
   });
 
   it("row 5: measured with units shows the highest total and the limit of that unit", () => {
-    const units = [unit("Order", 4, 10), unit("Invoice", 16.5, 12), unit("Price", 9, 20)];
+    const units = [unit("Order", 4, 10), unit("Invoice", 16, 12), unit("Price", 9, 20)];
 
     expect(statusOfRecord({ ...recordOfState("measured"), units })).toEqual({
-      text: "CDD: max ICP 16.5 / 12",
+      text: "CDD: max ICP 16 / 12",
       severity: "information",
       busy: false,
     });

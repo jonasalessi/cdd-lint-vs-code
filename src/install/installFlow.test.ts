@@ -2,15 +2,12 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createExecFileFake, validResponse } from "../binary/execFileFake";
-import type { ExecFileFunction } from "../binary/validateBinary";
+import { createExecFileFake, validResponse } from "@app/binary/execFileFake";
+import type { ExecFileFunction } from "@app/binary/validateBinary";
 import { createHttpsGetFake } from "./httpsGetFake";
-import {
-  runInstallCommand,
-  startInstallation,
-  type InstallFlow,
-  type InstallUi,
-} from "./installFlow";
+import { runInstallCommand } from "./installCommandFlow";
+import { startInstallation } from "./installFlow";
+import type { InstallFlow, InstallUi } from "./installTypes";
 import {
   binaryContent,
   goodTarEntries,
@@ -37,7 +34,7 @@ type FlowOptions = {
 };
 
 const checksumFailure =
-  "CDD v0.4.0 was not installed. The SHA-256 of cdd_test.tar.gz is not equal to the expected value.";
+  "CDD v0.5.0 was not installed. The SHA-256 of cdd_test.tar.gz is not equal to the expected value.";
 
 function createUiFake(script: UiScript, calls: UiCall[]): InstallUi {
   const failureAnswers = [...(script.failureAnswers ?? [])];
@@ -115,17 +112,17 @@ describe("the installation flow", () => {
     });
 
     it("starts no download when a valid managed binary exists", async () => {
-      await writeStorageFile(storageDir, "bin/v0.4.0/cdd", "existing managed binary");
+      await writeStorageFile(storageDir, "bin/v0.5.0/cdd", "existing managed binary");
       const before = await storageContentOf(storageDir);
       const execFileFake = createExecFileFake();
-      execFileFake.respond(join(storageDir, "bin", "v0.4.0", "cdd"), validResponse);
+      execFileFake.respond(join(storageDir, "bin", "v0.5.0", "cdd"), validResponse);
 
       await runInstallCommand(
         flowFor(serveTarGz(goodTarEntries), { execFile: execFileFake.execFile }),
       );
 
       expect(uiCalls).toEqual([
-        { function: "showInformation", message: "CDD v0.4.0 is already installed." },
+        { function: "showInformation", message: "CDD v0.5.0 is already installed." },
       ]);
       expect(requestedUrls).toEqual([]);
       expect(installedEvents).toBe(0);
@@ -138,7 +135,7 @@ describe("the installation flow", () => {
       expect(uiCalls).toEqual([
         {
           function: "askInModalDialog",
-          message: "Download and install CDD v0.4.0 from github.com?",
+          message: "Download and install CDD v0.5.0 from github.com?",
           actions: ["Install"],
         },
       ]);
@@ -152,10 +149,10 @@ describe("the installation flow", () => {
       await runInstallCommand(flowFor(serveTarGz(goodTarEntries), { script }));
 
       expect(calledFunctions()).toEqual(["askInModalDialog", "runWithProgress", "showInformation"]);
-      expect(uiCalls.at(-1)?.message).toBe("CDD v0.4.0 is installed.");
+      expect(uiCalls.at(-1)?.message).toBe("CDD v0.5.0 is installed.");
       expect(installedEvents).toBe(1);
       expect(await storageContentOf(storageDir)).toMatchObject({
-        "bin/v0.4.0/cdd": binaryContent,
+        "bin/v0.5.0/cdd": binaryContent,
       });
     });
   });
@@ -165,8 +162,8 @@ describe("the installation flow", () => {
       await startInstallation(flowFor(serveTarGz(goodTarEntries)));
 
       expect(uiCalls).toEqual([
-        { function: "runWithProgress", message: "Installing CDD v0.4.0" },
-        { function: "showInformation", message: "CDD v0.4.0 is installed." },
+        { function: "runWithProgress", message: "Installing CDD v0.5.0" },
+        { function: "showInformation", message: "CDD v0.5.0 is installed." },
       ]);
       expect(installedEvents).toBe(1);
       expect(requestedUrls).toHaveLength(2);
@@ -176,7 +173,7 @@ describe("the installation flow", () => {
       await startInstallation(flowFor(withWrongChecksum(serveTarGz(goodTarEntries))));
 
       expect(uiCalls).toEqual([
-        { function: "runWithProgress", message: "Installing CDD v0.4.0" },
+        { function: "runWithProgress", message: "Installing CDD v0.5.0" },
         {
           function: "askAfterFailure",
           message: checksumFailure,

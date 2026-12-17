@@ -1,5 +1,6 @@
 import type { DocumentRecord } from "./documentRecord";
-import { shiftUnits, type ContentChange } from "./shiftUnits";
+import type { ContentChange } from "./contentChange";
+import { shiftUnits } from "./shiftUnits";
 
 export type StoreListener = (uri: string) => void;
 

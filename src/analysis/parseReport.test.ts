@@ -9,11 +9,17 @@ function validUnit(): JsonObject {
     kind: "class",
     line: 1,
     col: 8,
-    total: 16.5,
+    files: ["src/order.ts", "src/order.extra.ts"],
+    side: "production",
+    total: 11,
     limit: 10,
-    exceeds: true,
-    metrics: [{ metric: "code_branch", count: 4, score: 4 }],
+    status: "violation",
+    items: [validItem()],
   };
+}
+
+function validItem(): JsonObject {
+  return { id: "conditional_branch", count: 4, points: 1, subtotal: 4 };
 }
 
 function validFile(): JsonObject {
@@ -29,7 +35,8 @@ function validReport(): JsonObject {
     partial: false,
     elapsed_ms: 7,
     files: [validFile()],
-    summary: { units: 1, violations: 1 },
+    uncovered: [],
+    summary: { units: 1, violations: 1, at_limit: 0 },
   };
 }
 
@@ -41,20 +48,20 @@ function reportWithUnit(unitChanges: JsonObject): string {
   return reportWithFile({ units: [{ ...validUnit(), ...unitChanges }] });
 }
 
-function reportWithMetric(metric: JsonObject): string {
-  return reportWithUnit({ metrics: [metric] });
+function reportWithItem(item: JsonObject): string {
+  return reportWithUnit({ items: [item] });
 }
 
 function validOccurrence(): JsonObject {
   return {
-    unit: "Order",
-    metric: "code_branch",
+    item: "conditional_branch",
+    path: "src/order.extra.ts",
     line: 4,
     col: 5,
-    end_line: 10,
-    end_col: 6,
+    end_line: 4,
+    end_col: 7,
     count: 1,
-    score: 1,
+    points: 1,
   };
 }
 
@@ -71,10 +78,16 @@ describe("parseReport", () => {
     expect(parseReport(JSON.stringify(validReport()))).toEqual(validReport());
   });
 
-  it("keeps a decimal total", () => {
-    const report = parseReport(reportWithUnit({ total: 16.5 }));
+  it.each(["ok", "at_limit", "violation"])("accepts a unit with the status %s", (status) => {
+    const report = parseReport(reportWithUnit({ status }));
 
-    expect(report?.files[0]?.units[0]?.total).toBe(16.5);
+    expect(report?.files[0]?.units[0]?.status).toBe(status);
+  });
+
+  it("rejects a unit of version 1 of the contract", () => {
+    const versionOneUnit = { ...withoutField(validUnit(), "items"), metrics: [], exceeds: true };
+
+    expect(parseReport(reportWithFile({ units: [versionOneUnit] }))).toBeUndefined();
   });
 
   it("accepts a report with no files", () => {
@@ -112,7 +125,7 @@ describe("parseReport", () => {
     expect(parseReport(JSON.stringify(report))).toBeUndefined();
   });
 
-  it.each(["name", "kind", "line", "total", "limit", "exceeds", "metrics"])(
+  it.each(["name", "kind", "files", "line", "total", "limit", "status", "items"])(
     "rejects a unit with no %s field",
     (field) => {
       const report = reportWithFile({ units: [withoutField(validUnit(), field)] });
@@ -121,13 +134,11 @@ describe("parseReport", () => {
     },
   );
 
-  it.each(["metric", "count", "score"])("rejects a metric with no %s field", (field) => {
-    const metric = withoutField({ metric: "code_branch", count: 4, score: 4 }, field);
-
-    expect(parseReport(reportWithMetric(metric))).toBeUndefined();
+  it.each(["id", "count", "points", "subtotal"])("rejects an item with no %s field", (field) => {
+    expect(parseReport(reportWithItem(withoutField(validItem(), field)))).toBeUndefined();
   });
 
-  it.each(["metric", "line", "col", "end_line", "end_col", "count", "score"])(
+  it.each(["item", "path", "line", "col", "end_line", "end_col", "count", "points"])(
     "rejects an occurrence with no %s field",
     (field) => {
       const occurrence = withoutField(validOccurrence(), field);
@@ -157,28 +168,32 @@ describe("parseReport", () => {
     ["name", { name: 1 }],
     ["kind", { kind: null }],
     ["line", { line: "1" }],
-    ["total", { total: "16.5" }],
+    ["files", { files: "src/order.ts" }],
+    ["files item", { files: [1] }],
+    ["total", { total: "11" }],
     ["limit", { limit: "10" }],
-    ["exceeds", { exceeds: "true" }],
-    ["metrics", { metrics: {} }],
+    ["status", { status: "exceeds" }],
+    ["items", { items: {} }],
     ["occurrences", { occurrences: {} }],
   ])("rejects a unit with a %s field of the wrong type", (_field, changes) => {
     expect(parseReport(reportWithUnit(changes))).toBeUndefined();
   });
 
   it.each([
-    ["metric", { metric: 1, count: 4, score: 4 }],
-    ["count", { metric: "code_branch", count: "4", score: 4 }],
-    ["score", { metric: "code_branch", count: 4, score: "4" }],
-  ])("rejects a metric with a %s field of the wrong type", (_field, metric) => {
-    expect(parseReport(reportWithMetric(metric))).toBeUndefined();
+    ["id", { id: 1 }],
+    ["count", { count: "4" }],
+    ["points", { points: "1" }],
+    ["subtotal", { subtotal: null }],
+  ])("rejects an item with a %s field of the wrong type", (_field, changes) => {
+    expect(parseReport(reportWithItem({ ...validItem(), ...changes }))).toBeUndefined();
   });
 
   it.each([
-    ["metric", { metric: 1 }],
+    ["item", { item: 1 }],
+    ["path", { path: null }],
     ["line", { line: "4" }],
     ["end_col", { end_col: null }],
-    ["score", { score: "1" }],
+    ["points", { points: "1" }],
   ])("rejects an occurrence with a %s field of the wrong type", (_field, changes) => {
     expect(parseReport(reportWithOccurrence({ ...validOccurrence(), ...changes }))).toBeUndefined();
   });

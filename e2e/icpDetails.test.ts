@@ -23,22 +23,25 @@ import {
 // Line 8 of sample.ts is "  return balance === 0;". The condition is at the columns 10 to 22.
 const conditionLine = 7;
 const condition = {
-  metric: "condition",
+  item: "conditional_expression",
+  path: "sample.ts",
   line: 8,
   col: 10,
   end_line: 8,
   end_col: 23,
   count: 1,
-  score: 1,
+  points: 1,
 };
 const isPaidUnit = fakeUnit("isPaid", 7, {
   kind: "function",
   total: 1,
-  metrics: [{ metric: "condition", count: 1, score: 1 }],
+  items: [{ id: "conditional_expression", count: 1, points: 1, subtotal: 1 }],
   occurrences: [condition],
 });
 
-const conditionDetails: LineDetail[] = [{ line: conditionLine, label: "+1 ICP · 1 condition" }];
+const conditionDetails: LineDetail[] = [
+  { line: conditionLine, label: "+1 ICP · 1 conditional_expression" },
+];
 
 async function openSample(): Promise<vscode.TextEditor> {
   const editor = await openWorkspaceFile("with-config", "sample.ts");
@@ -131,11 +134,11 @@ suite("ICP details", () => {
     }
   });
 
-  test("a hover on a counted construct names its metric, its points and its unit", async () => {
+  test("a hover on a counted construct names its item, its points and its unit", async () => {
     const editor = await openSample();
 
     assert.deepEqual(await icpHoverLinesAt(editor.document, 12), [
-      "condition: +1 ICP",
+      "conditional_expression: +1 ICP",
       "function isPaid: ICP 1 of limit 10",
     ]);
   });

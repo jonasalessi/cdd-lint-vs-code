@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import type { AnalysisStore } from "../analysis/AnalysisStore";
+import type { AnalysisStore } from "@app/analysis/AnalysisStore";
 import { buildLineDetails, type LineDetail } from "./buildLineDetails";
 import type { DetailsVisibility } from "./DetailsVisibility";
 

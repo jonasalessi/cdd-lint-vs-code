@@ -1,0 +1,34 @@
+version: 2
+project_type: greenfield
+units:
+  typescript: type
+items:
+  typescript:
+    ".*":
+      conditional_branch: 1
+      switch_case: 1
+      conditional_expression: 1
+      loop: 1
+      exception_handling: 1
+      logical_operator: 1
+      optional_chaining: 0
+      contextual_coupling: 1
+      function_argument: 1
+      inheritance: 1
+icp-limits:
+  typescript:
+    ".*": 6
+enforcement:
+  block_on_ci: true
+  legacy_mode: strict_all
+timeout: 5m
+reporter:
+  format: console
+  outputFile: null
+internal_coupling:
+  auto_detect: true
+  packages: []
+include: []
+exclude:
+  - "**/excluded/**"
+tests: []

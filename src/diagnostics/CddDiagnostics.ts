@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
-import type { AnalysisStore } from "../analysis/AnalysisStore";
+import type { AnalysisStore } from "@app/analysis/AnalysisStore";
+import type { DocumentRecord } from "@app/analysis/documentRecord";
 import { buildDiagnostics, type IcpDiagnostic, type IcpSeverity } from "./buildDiagnostics";
 
 const showDiagnosticsSetting = "cdd.showDiagnostics";
@@ -29,16 +30,8 @@ export class CddDiagnostics implements vscode.Disposable {
   // buildDiagnostics gives an empty list.
   private publish(uri: string): void {
     const document = openDocumentOf(uri);
-    const diagnostics = buildDiagnostics({
-      record: this.store.get(uri),
-      lineCount: document?.lineCount ?? 0,
-      lineTextAt: (line) => document?.lineAt(line).text ?? "",
-      showDiagnostics: readShowDiagnosticsSetting(),
-    });
-    this.collection.set(
-      document?.uri ?? vscode.Uri.parse(uri, true),
-      diagnostics.map(toDiagnostic),
-    );
+    const diagnostics = diagnosticsOf(this.store.get(uri), document);
+    this.collection.set(targetUriOf(uri, document), diagnostics.map(toDiagnostic));
   }
 
   private handleConfigurationChange(event: vscode.ConfigurationChangeEvent): void {
@@ -50,6 +43,22 @@ export class CddDiagnostics implements vscode.Disposable {
 
 function openDocumentOf(uri: string): vscode.TextDocument | undefined {
   return vscode.workspace.textDocuments.find((document) => document.uri.toString() === uri);
+}
+
+function diagnosticsOf(
+  record: DocumentRecord | undefined,
+  document: vscode.TextDocument | undefined,
+): IcpDiagnostic[] {
+  return buildDiagnostics({
+    record,
+    lineCount: document?.lineCount ?? 0,
+    lineTextAt: (line) => document?.lineAt(line).text ?? "",
+    showDiagnostics: readShowDiagnosticsSetting(),
+  });
+}
+
+function targetUriOf(uri: string, document: vscode.TextDocument | undefined): vscode.Uri {
+  return document?.uri ?? vscode.Uri.parse(uri, true);
 }
 
 function readShowDiagnosticsSetting(): boolean {

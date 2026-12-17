@@ -1,20 +1,13 @@
 import { describe, expect, it } from "vitest";
-import type { CddUnit } from "./report";
-import { shiftUnits, type ContentChange } from "./shiftUnits";
+import type { DocumentUnit } from "./documentUnits";
+import type { ContentChange } from "./contentChange";
+import { shiftUnits } from "./shiftUnits";
+import { documentUnitOf } from "./unitFixtures";
 
 const unitBufferLine = 2;
 
-function unitOnBufferLine(bufferLine: number, name = "Order"): CddUnit {
-  return {
-    name,
-    kind: "class",
-    line: bufferLine + 1,
-    col: 1,
-    total: 16.5,
-    limit: 10,
-    exceeds: true,
-    metrics: [],
-  };
+function unitOnBufferLine(bufferLine: number, name = "Order"): DocumentUnit {
+  return documentUnitOf({ name, line: bufferLine + 1, col: 1 });
 }
 
 function change(start: [number, number], end: [number, number], text: string): ContentChange {

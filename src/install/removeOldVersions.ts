@@ -1,11 +1,8 @@
 import { rm } from "node:fs/promises";
-import { managedVersionDir } from "../binary/managedBinaryPath";
-import {
-  managedVersionsOf,
-  newestValidManagedBinary,
-  type ManagedBinaryLookup,
-} from "../binary/managedVersions";
-import { compareReleases } from "../binary/releaseVersion";
+import { managedVersionDir } from "@app/binary/managedBinaryPath";
+import { managedVersionsOf } from "@app/binary/managedVersionFolders";
+import { newestValidManagedBinary, type ManagedBinaryLookup } from "@app/binary/managedVersions";
+import { compareReleases } from "@app/binary/releaseVersion";
 
 // Runs when the extension starts. It deletes the version folders that are older than the newest
 // valid managed binary. A newer folder stays, because another window can be about to use it.

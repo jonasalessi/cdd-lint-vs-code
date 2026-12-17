@@ -1,8 +1,9 @@
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { classifyRun, type RunOutcome } from "../src/analysis/classifyRun";
-import { parseReport } from "../src/analysis/parseReport";
-import type { RunResult } from "../src/analysis/runCddCheck";
+import { classifyRun } from "@app/analysis/classifyRun";
+import { parseReport } from "@app/analysis/parseReport";
+import type { RunResult } from "@app/analysis/runCddCheck";
+import type { RunOutcome } from "@app/analysis/runOutcome";
 import { runCompletedCheck } from "./completedCheck";
 import { copyFixture, removeFixtureCopy } from "./fixtureCopy";
 
@@ -26,7 +27,7 @@ type ErrorRow = FixtureRun & {
 
 type ClassifiedRun = { run: RunResult; outcome: RunOutcome };
 
-const orderUnit = { name: "Order", kind: "class", line: 1 };
+const orderUnit = { name: "Order", kind: "class", files: ["src/order.ts"], line: 1 };
 const anyNumber = expect.any(Number) as unknown;
 
 const reportRows: ReportRow[] = [
@@ -38,7 +39,7 @@ const reportRows: ReportRow[] = [
     outcome: {
       kind: "measured",
       blocked: true,
-      units: [{ ...orderUnit, exceeds: true, limit: 7, total: anyNumber }],
+      units: [{ ...orderUnit, status: "violation", limit: 5, total: 6 }],
     },
   },
   {
@@ -49,7 +50,7 @@ const reportRows: ReportRow[] = [
     outcome: {
       kind: "measured",
       blocked: false,
-      units: [{ ...orderUnit, exceeds: true, limit: 3, total: anyNumber }],
+      units: [{ ...orderUnit, status: "violation", limit: 3, total: anyNumber }],
     },
   },
   {
@@ -60,7 +61,40 @@ const reportRows: ReportRow[] = [
     outcome: {
       kind: "measured",
       blocked: false,
-      units: [{ ...orderUnit, exceeds: false, limit: 10, total: anyNumber }],
+      units: [{ ...orderUnit, status: "ok", limit: 10, total: anyNumber }],
+    },
+  },
+  {
+    row: "unit at its limit",
+    fixture: "at-limit",
+    relativePath: "src/order.ts",
+    exitCode: 0,
+    outcome: {
+      kind: "measured",
+      blocked: false,
+      units: [{ ...orderUnit, status: "at_limit", limit: 6, total: 6 }],
+    },
+  },
+  {
+    row: "unit declared in another file, with methods in the file",
+    fixture: "unit-across-files",
+    relativePath: "order/order_total.go",
+    exitCode: 0,
+    outcome: {
+      kind: "measured",
+      blocked: false,
+      units: [
+        {
+          name: "Order",
+          kind: "struct",
+          files: ["order/order.go", "order/order_total.go"],
+          isDeclaredInDocument: false,
+          occurrences: [
+            { item: "loop", path: "order/order_total.go", line: 5 },
+            { item: "conditional_branch", path: "order/order_total.go", line: 6 },
+          ],
+        },
+      ],
     },
   },
   {
@@ -124,7 +158,7 @@ const errorRows: ErrorRow[] = [
     row: "configuration missing",
     fixture: "config-missing",
     relativePath: "src/order.ts",
-    errorLine: /^cdd: config: open cdd\.config\.yaml: /,
+    errorLine: /^cdd: config: stat cdd\.config\.yaml: /,
     outcome: { kind: "failed" },
   },
   {
@@ -132,6 +166,13 @@ const errorRows: ErrorRow[] = [
     fixture: "config-invalid-yaml",
     relativePath: "src/order.ts",
     errorLine: /^cdd: config: cdd\.config\.yaml: yaml: /,
+    outcome: { kind: "config-error" },
+  },
+  {
+    row: "configuration of version 1",
+    fixture: "config-version-1",
+    relativePath: "src/order.ts",
+    errorLine: /^cdd: config: cdd\.config\.yaml: version: got 1, want 2; run `cdd init --force`/,
     outcome: { kind: "config-error" },
   },
   {
@@ -189,19 +230,22 @@ describe("cdd check, rows of plan section 2.2 with a report on stdout", () => {
 
     const occurrences = parseReport(run.stdout)?.files[0]?.units[0]?.occurrences ?? [];
 
-    // Line 4 of the fixture is "    for (const item of items) {", and the loop ends on line 10.
+    // Line 4 of the fixture is "    for (const item of items) {". The span is the keyword.
     expect(occurrences[0]).toMatchObject({
-      metric: "code_branch",
+      item: "loop",
+      path: "src/order.ts",
       line: 4,
       col: 5,
-      end_line: 10,
-      end_col: 6,
+      end_line: 4,
+      end_col: 8,
       count: 1,
-      score: 1,
+      points: 1,
     });
-    expect(occurrences.map((occurrence) => occurrence.metric).sort()).toEqual([
-      ...Array<string>(4).fill("code_branch"),
-      ...Array<string>(4).fill("condition"),
+    expect(occurrences.map((occurrence) => occurrence.item).sort()).toEqual([
+      ...Array<string>(2).fill("conditional_branch"),
+      "conditional_expression",
+      ...Array<string>(2).fill("logical_operator"),
+      "loop",
     ]);
   });
 

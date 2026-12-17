@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { AnalysisResult } from "./analyzeDocument";
+import type { AnalysisResult } from "./analysisDependencies";
 import { recordOfState, type DocumentRecord } from "./documentRecord";
-import { RequestQueue, requestDelayMs, type DocumentState } from "./requestQueue";
+import type { DocumentState } from "./documentState";
+import { RequestQueue, requestDelayMs } from "./requestQueue";
 
 type PipelineStart = {
   uri: string;

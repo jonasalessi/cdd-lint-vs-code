@@ -1,7 +1,6 @@
-import { readdir } from "node:fs/promises";
-import { join } from "node:path";
 import { managedBinaryPath, type ManagedBinaryLocation } from "./managedBinaryPath";
-import { compareReleases, parseStableTag, type ReleaseVersion } from "./releaseVersion";
+import { managedVersionsOf } from "./managedVersionFolders";
+import type { ReleaseVersion } from "./releaseVersion";
 import { validateBinary, type ExecFileFunction } from "./validateBinary";
 
 export type ManagedBinaryLookup = ManagedBinaryLocation & { execFile: ExecFileFunction };
@@ -10,16 +9,6 @@ export type ManagedBinary = {
   version: ReleaseVersion;
   binaryPath: string;
 };
-
-// The version folders of <storageDir>/bin, newest first. Other entries of bin/ are not versions.
-export async function managedVersionsOf(storageDir: string): Promise<ReleaseVersion[]> {
-  const entries = await readdir(join(storageDir, "bin"), { withFileTypes: true }).catch(() => []);
-  return entries
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => parseStableTag(entry.name))
-    .filter((version) => version !== undefined)
-    .sort((first, second) => compareReleases(second.numbers, first.numbers));
-}
 
 // The managed binaries to try, newest first. With no version folder, the path of the pinned version.
 export async function managedBinaryCandidates(location: ManagedBinaryLocation): Promise<string[]> {

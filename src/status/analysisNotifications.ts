@@ -1,7 +1,7 @@
 import { relative } from "node:path";
-import type { AnalysisNotifications, ConfigNotice } from "../analysis/analyzeDocument";
-import type { BinaryFailureClass } from "../binary/validateBinary";
-import { selectBinaryAction } from "../install/installFlow";
+import type { AnalysisNotifications, ConfigNotice } from "@app/analysis/analysisDependencies";
+import type { BinaryFailureClass } from "@app/binary/binaryFailureClass";
+import { selectBinaryAction } from "@app/install/installMessages";
 import type { MessageFunction } from "./installPrompt";
 import type { NotifyOnce } from "./notifyOnce";
 

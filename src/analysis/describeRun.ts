@@ -1,4 +1,4 @@
-import type { RunOutcome } from "./classifyRun";
+import type { RunOutcome } from "./runOutcome";
 import { checkArguments, type CheckRequest, type RunResult } from "./runCddCheck";
 
 export type ClassifiedRun = {

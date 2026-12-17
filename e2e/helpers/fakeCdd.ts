@@ -13,24 +13,28 @@ export type FakeResponse = {
 };
 
 export type FakeOccurrence = {
-  metric: string;
+  item: string;
+  path: string;
   line: number;
   col: number;
   end_line: number;
   end_col: number;
   count: number;
-  score: number;
+  points: number;
 };
 
+// Without files, reportOf gives the unit the one file of the report.
 export type FakeUnit = {
   name: string;
   kind: string;
+  files?: string[];
   line: number;
   col: number;
+  side: "production" | "test";
   total: number;
   limit: number;
-  exceeds: boolean;
-  metrics: { metric: string; count: number; score: number }[];
+  status: "ok" | "at_limit" | "violation";
+  items: { id: string; count: number; points: number; subtotal: number }[];
   occurrences?: FakeOccurrence[];
 };
 
@@ -89,17 +93,19 @@ export function fakeUnit(name: string, line: number, fields: Partial<FakeUnit> =
     kind: "class",
     line,
     col: 1,
+    side: "production",
     total: 4,
     limit: 10,
-    exceeds: false,
-    metrics: [{ metric: "code_branch", count: 4, score: 4 }],
+    status: "ok",
+    items: [{ id: "conditional_branch", count: 4, points: 1, subtotal: 4 }],
     ...fields,
   };
 }
 
 // The stdout of a run for one file. `relativePath` is relative to the configuration directory.
 export function reportOf(relativePath: string, units: FakeUnit[], options: ReportOptions = {}) {
-  const file = { path: relativePath, language: "typescript", units, warnings: options.warnings };
+  const reportUnits = units.map((unit) => ({ files: [relativePath], ...unit }));
+  const file = { path: relativePath, language: "typescript", units: reportUnits };
   return JSON.stringify({
     root: ".",
     blocked: options.blocked ?? false,
@@ -107,8 +113,13 @@ export function reportOf(relativePath: string, units: FakeUnit[], options: Repor
     explain: true,
     partial: false,
     elapsed_ms: 1,
-    files: [file],
-    summary: { units: units.length, violations: units.filter((unit) => unit.exceeds).length },
+    files: [{ ...file, warnings: options.warnings }],
+    uncovered: [],
+    summary: {
+      units: units.length,
+      violations: units.filter((unit) => unit.status === "violation").length,
+      at_limit: units.filter((unit) => unit.status === "at_limit").length,
+    },
   });
 }
 

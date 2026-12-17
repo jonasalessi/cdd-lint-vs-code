@@ -1,5 +1,5 @@
-import type { DocumentRecord } from "../analysis/documentRecord";
-import type { CddOccurrence, CddUnit } from "../analysis/report";
+import type { DocumentRecord } from "@app/analysis/documentRecord";
+import type { CddOccurrence, CddUnit } from "@app/analysis/report";
 
 export type UnitOccurrence = {
   unit: CddUnit;
@@ -14,7 +14,7 @@ export function scoredOccurrencesOf(record: DocumentRecord | undefined): UnitOcc
   }
   return record.units.flatMap((unit) =>
     (unit.occurrences ?? [])
-      .filter((occurrence) => occurrence.score > 0)
+      .filter((occurrence) => occurrence.points > 0)
       .map((occurrence) => ({ unit, occurrence })),
   );
 }

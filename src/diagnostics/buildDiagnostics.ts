@@ -1,6 +1,7 @@
-import type { DocumentRecord } from "../analysis/documentRecord";
-import { excessOf } from "../analysis/excessOf";
-import type { CddUnit } from "../analysis/report";
+import { declaredUnitsOf } from "@app/analysis/declaredUnits";
+import type { DocumentRecord } from "@app/analysis/documentRecord";
+import { excessOf } from "@app/analysis/excessOf";
+import type { CddUnit } from "@app/analysis/report";
 
 export type DiagnosticSource = {
   record: DocumentRecord | undefined;
@@ -30,18 +31,10 @@ export function buildDiagnostics(source: DiagnosticSource): IcpDiagnostic[] {
   if (record === undefined || !showDiagnostics) {
     return [];
   }
-  const severity = severityOf(record);
-  return record.units
-    .filter((unit) => unit.exceeds && isLineOfDocument(unit.line - 1, lineCount))
+  const severity: IcpSeverity = record.blocked ? "error" : "warning";
+  return declaredUnitsOf(record.units, lineCount)
+    .filter((unit) => unit.status === "violation")
     .map((unit) => diagnosticOf(unit, severity, lineTextAt(unit.line - 1)));
-}
-
-function severityOf(record: DocumentRecord): IcpSeverity {
-  return record.blocked ? "error" : "warning";
-}
-
-function isLineOfDocument(line: number, lineCount: number): boolean {
-  return line >= 0 && line < lineCount;
 }
 
 function diagnosticOf(unit: CddUnit, severity: IcpSeverity, lineText: string): IcpDiagnostic {

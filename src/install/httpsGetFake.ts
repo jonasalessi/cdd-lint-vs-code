@@ -1,6 +1,6 @@
 import { EventEmitter } from "node:events";
 import { Readable } from "node:stream";
-import type { DownloadResponse, HttpsGetFunction } from "./downloadAsset";
+import type { DownloadResponse, HttpsGetFunction } from "./downloadTypes";
 
 // Test double of https.get. A URL with no route never answers, like a server that hangs.
 

@@ -1,11 +1,6 @@
 import * as vscode from "vscode";
-import {
-  runInstallCommand,
-  type InstallFlow,
-  type InstallTask,
-  type InstallUi,
-} from "./installFlow";
-import type { InstallOutcome } from "./installManagedBinary";
+import { runInstallCommand } from "./installCommandFlow";
+import type { InstallFlow, InstallOutcome, InstallTask, InstallUi } from "./installTypes";
 
 export const installUi: InstallUi = {
   showWarning: (message) => void vscode.window.showWarningMessage(message),

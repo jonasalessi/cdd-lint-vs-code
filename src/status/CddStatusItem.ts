@@ -1,25 +1,15 @@
 import * as vscode from "vscode";
-import { documentStateOf } from "../analysis/AnalysisScheduler";
-import type { AnalysisStore } from "../analysis/AnalysisStore";
-import { supportedDocumentSelectors } from "../analysis/isSupportedDocument";
-import type { RequestQueue } from "../analysis/requestQueue";
-import {
-  statusCommandTitles,
-  statusText,
-  type StatusCommandId,
-  type StatusSeverity,
-  type StatusText,
-} from "./statusText";
+import { documentStateOf } from "@app/analysis/openDocuments";
+import type { AnalysisStore } from "@app/analysis/AnalysisStore";
+import { supportedDocumentSelectors } from "@app/analysis/isSupportedDocument";
+import type { RequestQueue } from "@app/analysis/requestQueue";
+import { showStatus } from "./statusItemView";
+import { statusText } from "./statusText";
+import type { StatusText } from "./statusValues";
 
 export type StatusSources = {
   store: AnalysisStore;
   queue: RequestQueue;
-};
-
-const severities: Record<StatusSeverity, vscode.LanguageStatusSeverity> = {
-  information: vscode.LanguageStatusSeverity.Information,
-  warning: vscode.LanguageStatusSeverity.Warning,
-  error: vscode.LanguageStatusSeverity.Error,
 };
 
 export class CddStatusItem implements vscode.Disposable {
@@ -49,7 +39,7 @@ export class CddStatusItem implements vscode.Disposable {
   private update(): void {
     const editor = vscode.window.activeTextEditor;
     if (editor !== undefined) {
-      this.show(this.statusOf(editor.document.uri.toString()));
+      showStatus(this.item, this.statusOf(editor.document.uri.toString()));
     }
   }
 
@@ -62,15 +52,4 @@ export class CddStatusItem implements vscode.Disposable {
       record: this.sources.store.get(uri),
     });
   }
-
-  private show(status: StatusText): void {
-    this.item.text = status.text;
-    this.item.severity = severities[status.severity];
-    this.item.busy = status.busy;
-    this.item.command = status.commandId && toCommand(status.commandId);
-  }
-}
-
-function toCommand(commandId: StatusCommandId): vscode.Command {
-  return { command: commandId, title: statusCommandTitles[commandId] };
 }
