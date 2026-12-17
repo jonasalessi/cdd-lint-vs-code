@@ -11,7 +11,7 @@
 ### Added
 
 - A code unit at its limit shows `(at limit)` after its score. It has no diagnostic, because cdd-lint never fails a run for it.
-- A file with members of a code unit declared in another file, such as the methods of a Go type, shows their points in the ICP details and the hover.
+- A file with members of a code unit declared in another file, such as the methods of a Go type, shows their points in the ICP details and the hover. The status bar counts only the code units declared in the file.
 
 ## 0.2.0 (2026-12-10)
 

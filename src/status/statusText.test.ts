@@ -75,6 +75,21 @@ describe("statusText", () => {
     expect(statusText(inputWith({ isDirty: true, record })).text).toBe("CDD: max ICP 4 / 10");
   });
 
+  it("row 5 counts only the units declared in the document", () => {
+    const declaredElsewhere = { ...unit("Invoice", 16, 12), isDeclaredInDocument: false };
+    const units = [unit("Order", 4, 10), declaredElsewhere];
+
+    expect(statusOfRecord({ ...recordOfState("measured"), units }).text).toBe(
+      "CDD: max ICP 4 / 10",
+    );
+  });
+
+  it("row 6: measured with only units declared in another file", () => {
+    const units = [{ ...unit("Order", 4, 10), isDeclaredInDocument: false }];
+
+    expect(statusOfRecord({ ...recordOfState("measured"), units }).text).toBe("CDD: no code units");
+  });
+
   it("row 6: measured with zero units", () => {
     expect(statusOfRecord(recordOfState("measured"))).toEqual({
       text: "CDD: no code units",
