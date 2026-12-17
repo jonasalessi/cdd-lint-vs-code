@@ -1,17 +1,17 @@
 # Changelog
 
-## 0.3.0 (not released)
+## 0.3.0 (2026-12-17)
+
+### Added
+
+- A code unit at its limit shows `(at limit)` after its score. It has no diagnostic, because cdd-lint never fails a run for it.
+- A file with members of a code unit declared in another file, such as the methods of a Go type, shows their points in the ICP details and the hover. The status bar counts only the code units declared in the file.
 
 ### Changed
 
 - **Breaking:** the extension needs cdd-lint `v0.5.0` or later and earlier than `v0.6.0`, and reads version 2 of its editor contract. An earlier or later `cdd` is not valid, a `cdd` on `PATH` outside this range is skipped (#11), and a `cdd.config.yaml` of version 1 shows `CDD: analysis failed` until you move it to version 2.
 - The managed binary is cdd-lint `v0.5.0`, and the update check offers only a release from `v0.5.0` and earlier than `v0.6.0`.
 - The tooltip, the ICP details and the hover name the items of cdd-lint `v0.5.0`, such as `conditional_branch` and `logical_operator`, in place of the metrics.
-
-### Added
-
-- A code unit at its limit shows `(at limit)` after its score. It has no diagnostic, because cdd-lint never fails a run for it.
-- A file with members of a code unit declared in another file, such as the methods of a Go type, shows their points in the ICP details and the hover. The status bar counts only the code units declared in the file.
 
 ## 0.2.0 (2026-12-10)
 
