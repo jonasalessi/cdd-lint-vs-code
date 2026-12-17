@@ -1,4 +1,5 @@
 import { compareReleases, parseStableTag, type ReleaseVersion } from "@app/binary/releaseVersion";
+import { isInSupportedRange } from "@app/binary/supportedRange";
 
 export type UpdateFacts = {
   latestTag: string;
@@ -7,27 +8,14 @@ export type UpdateFacts = {
   skippedTag: string | undefined;
 };
 
-// The releases whose output the extension reads correctly. Move it with the contract tests.
-export const supportedRange = {
-  minimum: [0, 5, 0],
-  belowVersion: [0, 6, 0],
-} as const satisfies Record<string, ReleaseVersion["numbers"]>;
-
 // The release to offer, or undefined. A development build of cdd has no stable version.
 export function decideUpdate(facts: UpdateFacts): ReleaseVersion | undefined {
   const latest = parseStableTag(facts.latestTag);
   const current = parseStableTag(facts.currentToken);
-  if (latest === undefined || current === undefined || !isSupported(latest)) {
+  if (latest === undefined || current === undefined || !isInSupportedRange(latest.numbers)) {
     return undefined;
   }
   return isLater(latest, current) && isLater(latest, skippedOf(facts)) ? latest : undefined;
-}
-
-function isSupported(version: ReleaseVersion): boolean {
-  return (
-    compareReleases(version.numbers, supportedRange.minimum) >= 0 &&
-    compareReleases(version.numbers, supportedRange.belowVersion) < 0
-  );
 }
 
 function skippedOf(facts: UpdateFacts): ReleaseVersion | undefined {
