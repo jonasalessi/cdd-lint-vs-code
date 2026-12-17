@@ -1,8 +1,13 @@
 export type ErrorLineOutcome = "not-applicable" | "config-error" | "failed";
 
 const errorLinePrefix = "cdd: ";
-// cdd v0.5.0 reads the configuration with stat first. Earlier releases started with open.
-const missingConfigPrefixes = ["cdd: config: stat ", "cdd: config: open "];
+// cdd v0.5.0 reads the configuration with stat first, which Go names GetFileAttributesEx on
+// Windows. Earlier releases started with open.
+const missingConfigPrefixes = [
+  "cdd: config: stat ",
+  "cdd: config: GetFileAttributesEx ",
+  "cdd: config: open ",
+];
 const configErrorPrefix = "cdd: config:";
 const invalidConfigText = "is invalid:";
 const notApplicableTexts = [

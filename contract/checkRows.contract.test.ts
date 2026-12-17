@@ -158,7 +158,8 @@ const errorRows: ErrorRow[] = [
     row: "configuration missing",
     fixture: "config-missing",
     relativePath: "src/order.ts",
-    errorLine: /^cdd: config: stat cdd\.config\.yaml: /,
+    // Go names stat GetFileAttributesEx on Windows.
+    errorLine: /^cdd: config: (stat|GetFileAttributesEx) cdd\.config\.yaml: /,
     outcome: { kind: "failed" },
   },
   {
