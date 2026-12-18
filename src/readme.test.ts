@@ -3,10 +3,12 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 type CommandDeclaration = { command: string; title: string };
+type KeybindingDeclaration = { command: string; key: string; mac: string };
 
 type Manifest = {
   contributes: {
     commands: CommandDeclaration[];
+    keybindings: KeybindingDeclaration[];
     configuration: { properties: Record<string, unknown> };
   };
 };
@@ -21,7 +23,8 @@ function readManifest(): Manifest {
 
 describe("README.md", () => {
   const readme = readRepositoryFile("README.md");
-  const { commands, configuration } = readManifest().contributes;
+  const { commands, keybindings, configuration } = readManifest().contributes;
+  const lowerCaseReadme = readme.toLowerCase();
   const settingIds = Object.keys(configuration.properties);
 
   it("reads a minimum of one setting and one command from package.json", () => {
@@ -39,6 +42,14 @@ describe("README.md", () => {
 
   it.each(commands)("names the command $command by its title", ({ title }) => {
     expect(readme).toContain(`\`${title}\``);
+  });
+
+  it.each(keybindings)("names the key $key of $command", ({ key }) => {
+    expect(lowerCaseReadme).toContain(`\`${key}\``);
+  });
+
+  it.each(keybindings)("names the macOS key $mac of $command", ({ mac }) => {
+    expect(lowerCaseReadme).toContain(`\`${mac}\``);
   });
 
   it("has no image", () => {

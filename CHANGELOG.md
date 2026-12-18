@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0 (not released)
+
+### Added
+
+- The keyboard shortcuts `Ctrl+Alt+A` (`Cmd+Alt+A` on macOS) for `CDD: Analyze Current File` and `Ctrl+Alt+D` (`Cmd+Alt+D` on macOS) for `CDD: Toggle ICP Details`. They work in the editor of a `.go`, `.java`, `.kt`, `.ts` or `.tsx` file.
+
+### Changed
+
+- The README starts with a quick start and a table of the commands and their shortcuts. The details of the analysis and of the `cdd` binary moved to `docs/how-it-works.md` and `docs/cdd-binary.md`.
+
 ## 0.3.0 (2026-12-17)
 
 ### Added

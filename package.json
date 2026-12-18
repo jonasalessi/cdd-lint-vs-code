@@ -56,6 +56,20 @@
         "title": "CDD: Create Configuration"
       }
     ],
+    "keybindings": [
+      {
+        "command": "cdd.analyzeCurrentFile",
+        "key": "ctrl+alt+a",
+        "mac": "cmd+alt+a",
+        "when": "editorTextFocus && resourceScheme == file && resourceExtname =~ /^\\.(go|java|kt|ts|tsx)$/"
+      },
+      {
+        "command": "cdd.toggleIcpDetails",
+        "key": "ctrl+alt+d",
+        "mac": "cmd+alt+d",
+        "when": "editorTextFocus && resourceScheme == file && resourceExtname =~ /^\\.(go|java|kt|ts|tsx)$/"
+      }
+    ],
     "configuration": {
       "title": "CDD",
       "properties": {
