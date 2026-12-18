@@ -1,11 +1,19 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { supportedExtensions } from "@app/analysis/isSupportedDocument";
 
 type SettingDeclaration = {
   type: string;
   default: unknown;
   scope: string;
+};
+
+type KeybindingDeclaration = {
+  command: string;
+  key: string;
+  mac: string;
+  when: string;
 };
 
 type Manifest = {
@@ -16,6 +24,7 @@ type Manifest = {
   };
   contributes: {
     commands: { command: string; title: string }[];
+    keybindings: KeybindingDeclaration[];
     configuration: { properties: Record<string, SettingDeclaration> };
   };
 };
@@ -23,6 +32,14 @@ type Manifest = {
 function readManifest(): Manifest {
   const manifestPath = resolve(__dirname, "..", "package.json");
   return JSON.parse(readFileSync(manifestPath, "utf8")) as Manifest;
+}
+
+function fileExtensionPatternOf(when: string): RegExp {
+  const pattern = /resourceExtname =~ \/(.+)\/$/.exec(when)?.[1];
+  if (pattern === undefined) {
+    throw new Error(`no resourceExtname pattern in "${when}"`);
+  }
+  return new RegExp(pattern);
 }
 
 describe("package.json", () => {
@@ -99,5 +116,42 @@ describe("package.json", () => {
       command: "cdd.createConfiguration",
       title: "CDD: Create Configuration",
     });
+  });
+
+  it("binds cdd.analyzeCurrentFile to ctrl+alt+a, and to cmd+alt+a on macOS", () => {
+    expect(manifest.contributes.keybindings).toContainEqual(
+      expect.objectContaining({
+        command: "cdd.analyzeCurrentFile",
+        key: "ctrl+alt+a",
+        mac: "cmd+alt+a",
+      }),
+    );
+  });
+
+  it("binds cdd.toggleIcpDetails to ctrl+alt+d, and to cmd+alt+d on macOS", () => {
+    expect(manifest.contributes.keybindings).toContainEqual(
+      expect.objectContaining({
+        command: "cdd.toggleIcpDetails",
+        key: "ctrl+alt+d",
+        mac: "cmd+alt+d",
+      }),
+    );
+  });
+
+  describe.each(manifest.contributes.keybindings)("the keybinding of $command", ({ when }) => {
+    it("works only in a focused editor of a file on disk", () => {
+      expect(when).toMatch(/^editorTextFocus && resourceScheme == file && /);
+    });
+
+    it.each(supportedExtensions)("works in a %s file", (extension) => {
+      expect(fileExtensionPatternOf(when).test(extension)).toBe(true);
+    });
+
+    it.each([".js", ".tsx.bak", ".gox", ".kts", ".TS"])(
+      "does not work in a %s file",
+      (extension) => {
+        expect(fileExtensionPatternOf(when).test(extension)).toBe(false);
+      },
+    );
   });
 });
