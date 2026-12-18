@@ -1,5 +1,7 @@
 # CLAUDE.md
 
+When a change alters what a user sees or does (a command, keybinding, setting, status, notification or behavior), update `README.md` in the same change, or `docs/how-it-works.md` / `docs/cdd-binary.md` when the detail lives there.
+
 ## Definition of done
 
 A change to code is done only when `cdd check` lists no violation in a unit that you added or changed.
