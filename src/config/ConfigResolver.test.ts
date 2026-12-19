@@ -59,6 +59,15 @@ describe("ConfigResolver", () => {
       });
     });
 
+    it("finds an outputFile in a UTF-16 file, which cdd reads", async () => {
+      writeFileSync(configPath, Buffer.from(`\uFEFF${withOutputFile}`, "utf16le"));
+
+      expect(await resolve("app", "src", "order.ts")).toEqual({
+        kind: "output-file-configured",
+        configPath,
+      });
+    });
+
     it("gives unparsable with the file path and logs the parser error", async () => {
       writeConfig(invalidYaml);
 

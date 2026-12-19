@@ -26,6 +26,41 @@ describe("readOutputFile", () => {
     expect(readOutputFile(configText)).toEqual({ kind: "set" });
   });
 
+  // cdd follows each of these, so the extension must see the outputFile too.
+  it.each([
+    ["a line that ends with CR", "reporter:\r  outputFile: victim.ts\r"],
+    ["a CR in a comment", "reporter:\n  format: console # x\r  outputFile: victim.ts\n"],
+    ["a NEL in a comment", "reporter:\n  format: console # x\u0085  outputFile: victim.ts\n"],
+    ["a LS in a comment", "reporter:\n  format: console # x\u2028  outputFile: victim.ts\n"],
+    ["a PS in a comment", "reporter:\n  format: console # x\u2029  outputFile: victim.ts\n"],
+    ["a merge key", "reporter:\n  format: console\n  <<: {outputFile: victim.ts}\n"],
+    ["a merge of a list", "reporter:\n  <<: [{outputFile: victim.ts}]\n"],
+    ["a byte order mark before it", "\uFEFFreporter:\n  outputFile: victim.ts\n"],
+    ["a second document", "reporter:\n  format: console\n---\nreporter:\n  outputFile: a.ts\n"],
+  ])("gives set for an outputFile behind %s", (_case, configText) => {
+    expect(readOutputFile(configText)).toEqual({ kind: "set" });
+  });
+
+  it.each([
+    ["a trailing document marker", "reporter:\n  format: console\n---\n"],
+    ["a second document", "reporter:\n  format: console\n---\nnotes: none\n"],
+    ["CRLF line ends", "reporter:\r\n  format: console\r\n"],
+  ])("gives not-set for a file with %s", (_case, configText) => {
+    expect(readOutputFile(configText)).toEqual({ kind: "not-set" });
+  });
+
+  it.each([
+    ["a key that cdd does not know", "reporter:\n  colour: true\n"],
+    ["a flow key that only cdd reads as outputFile", "reporter: {?!x outputFile: victim.ts}\n"],
+    ["a quoted merge sign", 'reporter:\n  "<<": {outputFile: victim.ts}\n'],
+  ])("gives unparsable for a reporter section with %s", (_case, configText) => {
+    expect(readOutputFile(configText).kind).toBe("unparsable");
+  });
+
+  it("gives unparsable when a later document cannot be parsed", () => {
+    expect(readOutputFile("reporter: {}\n---\nitems: [\n").kind).toBe("unparsable");
+  });
+
   it("gives unparsable with the parser error for YAML that cannot be parsed", () => {
     const setting = readOutputFile("reporter:\n  outputFile: [report.json\n");
 
