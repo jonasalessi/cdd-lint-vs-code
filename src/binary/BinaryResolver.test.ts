@@ -121,8 +121,8 @@ describe("BinaryResolver", () => {
       rmSync(cddOnPath);
       rmSync(cddLintOnPath);
       const location = { storageDir, platform: hostPlatform };
-      const brokenUpdate = managedBinaryPath(location, "v0.5.2");
-      const update = managedBinaryPath(location, "v0.5.1");
+      const brokenUpdate = managedBinaryPath(location, "v0.6.2");
+      const update = managedBinaryPath(location, "v0.6.1");
       [brokenUpdate, update, managedPath].forEach((path) =>
         mkdirSync(dirname(path), { recursive: true }),
       );
@@ -177,7 +177,7 @@ describe("BinaryResolver", () => {
       ["timeout", timeoutResponse],
       ["not-cdd", { stdout: "git version 2.45.0\n" }],
       ["unsupported-version", { stdout: "cdd v0.0.9\n" }],
-      ["unsupported-version", { stdout: "cdd v0.6.0\n" }],
+      ["unsupported-version", { stdout: "cdd v0.7.0\n" }],
     ] as const)("gives the failure class %s", async (failureClass, response) => {
       binaryPathSetting = configuredPath;
       fake.respond(configuredPath, response);
@@ -198,8 +198,8 @@ describe("BinaryResolver", () => {
       expect(startedFiles()).toEqual([cddOnPath, cddLintOnPath]);
     });
 
-    it("falls back to the managed binary from a cdd on PATH from v0.6.0 up", async () => {
-      putOnPath(cddOnPath, { stdout: "cdd v0.6.0\n" });
+    it("falls back to the managed binary from a cdd on PATH from v0.7.0 up", async () => {
+      putOnPath(cddOnPath, { stdout: "cdd v0.7.0\n" });
       mkdirSync(dirname(managedPath), { recursive: true });
       fake.respond(managedPath, validResponse);
 
@@ -228,6 +228,28 @@ describe("BinaryResolver", () => {
     it("gives no-binary when no candidate exists", async () => {
       expect(await createResolver().resolve()).toEqual({ kind: "no-binary" });
       expect(startedFiles()).toEqual([managedPath]);
+    });
+
+    it("gives the first unsupported version when no candidate is valid", async () => {
+      putOnPath(cddOnPath, { stdout: "cdd v0.7.0\n" });
+      putOnPath(cddLintOnPath, { stdout: "cdd v0.4.0\n" });
+
+      expect(await createResolver().resolve()).toEqual({
+        kind: "unsupported-binary",
+        binaryPath: cddOnPath,
+        versionToken: "v0.7.0",
+      });
+    });
+
+    it("gives the unsupported managed binary that is the only one that runs", async () => {
+      mkdirSync(dirname(managedPath), { recursive: true });
+      fake.respond(managedPath, { stdout: "cdd v0.4.0\n" });
+
+      expect(await createResolver().resolve()).toEqual({
+        kind: "unsupported-binary",
+        binaryPath: managedPath,
+        versionToken: "v0.4.0",
+      });
     });
   });
 

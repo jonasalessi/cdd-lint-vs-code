@@ -31,7 +31,7 @@ Out (later issues or never):
 
 ## Design decisions
 
-- **Supported range.** An update is offered only for a stable release `>=0.2.0 <0.5.0`. A release out of this range can change the output that the extension reads, so a new extension release must move the range after the contract tests pass. A pre-release is never offered; `/releases/latest` does not return one.
+- **Supported range.** An update is offered only for a stable release in the range of `src/binary/supportedRange.ts`. A release out of this range can change the output that the extension reads, so a new extension release must move the range after the contract tests pass. A pre-release is never offered; `/releases/latest` does not return one.
 - **The current version.** The flow compares the latest tag with the `cdd version` of the binary that `BinaryResolver` selects. A development build has no stable version, so the flow offers nothing for it.
 - **Trust.** The SHA-256 of an update comes from `cdd_<version>_checksums.txt` of the same GitHub release. This proves that the archive is complete and not changed on the way (integrity). It does not prove who published the release (authenticity): a person who can publish a cdd-lint release can also publish its checksums file. The pinned release keeps its SHA-256 values in the extension.
 - **More than one managed version.** `bin/` can hold the pinned version and an update. `BinaryResolver` tries the version folders from the newest to the oldest and uses the first valid one. With no version folder, it tries the pinned path, as before.

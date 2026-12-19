@@ -4,8 +4,10 @@ import { compareReleases, type ReleaseVersion } from "./releaseVersion";
 // version 2 of the editor contract. Move it with the contract tests.
 const supportedRange = {
   minimum: [0, 5, 0],
-  belowVersion: [0, 6, 0],
+  belowVersion: [0, 7, 0],
 } as const satisfies Record<string, ReleaseVersion["numbers"]>;
+
+export const supportedRangeText = `v${supportedRange.minimum.join(".")} or later and earlier than v${supportedRange.belowVersion.join(".")}`;
 
 export function isInSupportedRange(numbers: ReleaseVersion["numbers"]): boolean {
   return (

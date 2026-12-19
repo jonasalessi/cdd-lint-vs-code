@@ -23,6 +23,11 @@ export function describeRunFailure(run: ClassifiedRun): string | undefined {
   if (!outcomesWithStderr.includes(run.outcome.kind)) {
     return undefined;
   }
-  const startError = run.result.startError?.message ?? "";
-  return `stderr of the run: ${[run.result.stderr.trimEnd(), startError].filter(Boolean).join("\n")}`;
+  const { stopReason } = run.result;
+  return [stopReason, stderrOf(run.result)].filter(Boolean).join("\n");
+}
+
+function stderrOf({ stderr, startError }: RunResult): string {
+  const details = [stderr.trimEnd(), startError?.message ?? ""].filter(Boolean).join("\n");
+  return `stderr of the run: ${details}`;
 }

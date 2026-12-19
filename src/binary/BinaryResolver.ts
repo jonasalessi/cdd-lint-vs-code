@@ -1,8 +1,5 @@
-import {
-  BinaryLocator,
-  type BinaryLocatorDependencies,
-  type BinaryResolution,
-} from "./BinaryLocator";
+import { BinaryLocator, type BinaryLocatorDependencies } from "./BinaryLocator";
+import type { BinaryResolution } from "./binaryResolution";
 
 // "setting-changed" and "installation-completed" are trigger 6 of plan section 3.4.
 export type CacheClearCause = "setting-changed" | "installation-completed" | "run-start-failed";

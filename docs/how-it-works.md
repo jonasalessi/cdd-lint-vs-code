@@ -7,6 +7,7 @@ The `cdd` binary calculates all scores. The extension runs the binary for one fi
 The extension analyzes the saved content of a file. These events start an analysis:
 
 - You open a supported file, or the file becomes visible in an editor, and the file has no result yet.
+- You change the language mode of a visible file.
 - You save the file.
 - You undo your changes back to the saved content, or VS Code reloads the file from disk.
 - You run `CDD: Analyze Current File`.
@@ -16,6 +17,8 @@ These events start a new analysis of each visible file:
 - A `cdd.config.yaml` file is created, changed or deleted.
 - The `cdd.binaryPath` setting changes.
 - An installation of the managed binary completes.
+
+At most four files are analyzed at the same time, for example after you save many files. The others show `CDD: analyzing` until their turn.
 
 Typing does not start an analysis. While a file has unsaved changes, the scores stay and move with the lines that you add or remove. Their tooltip then says that the score is from the last saved version. Save the file to update the scores.
 

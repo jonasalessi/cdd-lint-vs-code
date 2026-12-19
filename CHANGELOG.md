@@ -4,11 +4,29 @@
 
 ### Added
 
-- The keyboard shortcuts `Ctrl+Alt+A` (`Cmd+Alt+A` on macOS) for `CDD: Analyze Current File` and `Ctrl+Alt+D` (`Cmd+Alt+D` on macOS) for `CDD: Toggle ICP Details`. They work in the editor of a `.go`, `.java`, `.kt`, `.ts` or `.tsx` file.
+- Support for cdd-lint `v0.6.0`. The extension needs `v0.5.0` or later and earlier than `v0.7.0`.
+- The keyboard shortcuts `Ctrl+Alt+A` (`Cmd+Alt+A` on macOS) for `CDD: Analyze Current File` and `Ctrl+Alt+D` (`Shift+Cmd+Alt+D` on macOS) for `CDD: Toggle ICP Details`. They work in the editor of a `.go`, `.java`, `.kt`, `.ts`, `.tsx`, `.mts` or `.cts` file.
+- The extension analyzes `.mts` and `.cts` files.
 
 ### Changed
 
 - The README starts with a quick start and a table of the commands and their shortcuts. The details of the analysis and of the `cdd` binary moved to `docs/how-it-works.md` and `docs/cdd-binary.md`.
+- The managed binary is cdd-lint `v0.6.0`. An installed `v0.5.0` stays valid.
+- At most four files are analyzed at the same time.
+
+### Fixed
+
+- A `cdd` with an unsupported version is no longer reported as `binary not found`. The message names its version and path. A managed binary older than the supported range gets the update offer.
+- A file whose report is larger than 1 MiB no longer shows `CDD: analysis failed`. The log says why a run was stopped.
+- A file in a folder with a comma in its name shows `CDD: file not supported` instead of `CDD: analysis failed`.
+- The scores come back after a change of the language mode.
+- A `cdd.config.yaml` with more than one YAML document, such as a trailing `---`, is no longer reported as not valid.
+- A Homebrew binary on an Intel Mac gets the `brew upgrade cdd` advice.
+
+### Security
+
+- A file whose name starts with `-` is no longer read by `cdd` as a flag. Such a name could make `cdd` write its report over another file.
+- `reporter.outputFile` is detected also when the configuration hides it from a YAML 1.2 reader, with a `<<` merge key, a UTF-16 encoding or other line break characters. `cdd` followed it and wrote its report over that file.
 
 ## 0.3.0 (2026-12-17)
 

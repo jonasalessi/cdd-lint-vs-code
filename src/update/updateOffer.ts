@@ -1,3 +1,4 @@
+import { realpath } from "node:fs/promises";
 import { join, sep } from "node:path";
 import { applyUpdate } from "./applyUpdate";
 import { skipVersion } from "./skippedVersion";
@@ -31,7 +32,9 @@ async function offerUpdate(tag: string, flow: UpdateFlow): Promise<void> {
 }
 
 async function adviseUpgrade(tag: string, current: CurrentBinary, flow: UpdateFlow) {
-  const advice = upgradeAdviceOf({ binaryPath: current.binaryPath, homeDir: flow.homeDir });
+  const { binaryPath } = current;
+  const realPath = await realpath(binaryPath).catch(() => binaryPath);
+  const advice = upgradeAdviceOf({ binaryPath, realPath, homeDir: flow.homeDir });
   const answer = await flow.ask(`${availableMessage(tag)} ${advice}`, [skipAction]);
   if (answer === skipAction) {
     await skipVersion(tag, flow.state);

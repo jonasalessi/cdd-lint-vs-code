@@ -35,7 +35,7 @@ type InstallOptions = {
 };
 
 const existingStorage = {
-  "bin/v0.5.0/cdd": "existing managed binary",
+  "bin/v0.6.0/cdd": "existing managed binary",
   "bin/v0.0.9/cdd": "older managed binary",
 };
 
@@ -83,33 +83,33 @@ describe("installManagedBinary", () => {
   }
 
   describe("a successful installation", () => {
-    it("creates bin/v0.5.0/cdd from the .tar.gz asset and removes the staging directory", async () => {
+    it("creates bin/v0.6.0/cdd from the .tar.gz asset and removes the staging directory", async () => {
       const { outcome, requestedUrls } = await install(serveTarGz(goodTarEntries));
 
       expect(outcome).toEqual({ kind: "installed" });
       expect(requestedUrls).toEqual([serveTarGz(goodTarEntries).asset.url, cdnUrl]);
       expect(await storageContentOf(storageDir)).toEqual({
         "bin/": "",
-        "bin/v0.5.0/": "",
-        "bin/v0.5.0/cdd": binaryContent,
+        "bin/v0.6.0/": "",
+        "bin/v0.6.0/cdd": binaryContent,
       });
     });
 
-    it("creates bin/v0.5.0/cdd.exe from the .zip asset", async () => {
+    it("creates bin/v0.6.0/cdd.exe from the .zip asset", async () => {
       const { outcome } = await install(serveZip(goodZipEntries), { platform: "win32" });
 
       expect(outcome).toEqual({ kind: "installed" });
       expect(await storageContentOf(storageDir)).toEqual({
         "bin/": "",
-        "bin/v0.5.0/": "",
-        "bin/v0.5.0/cdd.exe": binaryContent,
+        "bin/v0.6.0/": "",
+        "bin/v0.6.0/cdd.exe": binaryContent,
       });
     });
 
     it.skipIf(process.platform === "win32")("sets the mode 0755", async () => {
       await install(serveTarGz(goodTarEntries));
 
-      const { mode } = await stat(join(storageDir, "bin", "v0.5.0", "cdd"));
+      const { mode } = await stat(join(storageDir, "bin", "v0.6.0", "cdd"));
       expect(mode & 0o777).toBe(0o755);
     });
 
@@ -125,8 +125,8 @@ describe("installManagedBinary", () => {
         "bin/notes.txt": "a file, not a directory",
         "bin/v0.0.9/": "",
         "bin/v0.0.9/cdd": "older managed binary",
-        "bin/v0.5.0/": "",
-        "bin/v0.5.0/cdd": binaryContent,
+        "bin/v0.6.0/": "",
+        "bin/v0.6.0/cdd": binaryContent,
       });
     });
 
@@ -158,19 +158,19 @@ describe("installManagedBinary", () => {
       ]);
       expect(await storageContentOf(storageDir)).toEqual({
         "bin/": "",
-        "bin/v0.5.0/": "",
-        "bin/v0.5.0/cdd": binaryContent,
+        "bin/v0.6.0/": "",
+        "bin/v0.6.0/cdd": binaryContent,
       });
     });
 
     it("replaces a directory at the target path", async () => {
-      await writeStorageFile(storageDir, "bin/v0.5.0/cdd/file", "the target is a directory");
+      await writeStorageFile(storageDir, "bin/v0.6.0/cdd/file", "the target is a directory");
 
       const { outcome } = await install(serveTarGz(goodTarEntries));
 
       expect(outcome).toEqual({ kind: "installed" });
       expect(await storageContentOf(storageDir)).toMatchObject({
-        "bin/v0.5.0/cdd": binaryContent,
+        "bin/v0.6.0/cdd": binaryContent,
       });
     });
 

@@ -1,5 +1,7 @@
 export type InstalledBinary = {
   binaryPath: string;
+  // The file that binaryPath links to. Homebrew links <prefix>/bin/cdd to a file in its Cellar.
+  realPath: string;
   homeDir: string;
 };
 
@@ -15,13 +17,17 @@ const brewPathParts = ["/Cellar/", "/homebrew/", "/linuxbrew/"];
 // How the user upgrades a binary that the extension does not manage, from where it is installed.
 export function upgradeAdviceOf(installed: InstalledBinary): string {
   const binaryPath = toPosix(installed.binaryPath);
-  if (brewPathParts.some((part) => binaryPath.includes(part))) {
+  if (isFromBrew(binaryPath) || isFromBrew(toPosix(installed.realPath))) {
     return brewAdvice;
   }
   if (binaryPath.startsWith(`${toPosix(installed.homeDir)}/.local/bin/`)) {
     return installScriptAdvice;
   }
   return binaryPath.includes("/go/bin/") ? goInstallAdvice : releasePageAdvice;
+}
+
+function isFromBrew(path: string): boolean {
+  return brewPathParts.some((part) => path.includes(part));
 }
 
 function toPosix(path: string): string {

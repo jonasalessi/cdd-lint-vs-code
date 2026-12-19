@@ -4,6 +4,7 @@ import { homedir } from "node:os";
 import { get as httpsGet } from "https";
 import * as vscode from "vscode";
 import type { BinaryResolver } from "@app/binary/BinaryResolver";
+import { binaryPathOf } from "./binaryPathOf";
 import type { UpdateFlow, UpdateMode } from "./updateTypes";
 
 export type UpdateModules = {
@@ -25,10 +26,7 @@ export function createUpdateFlow({ context, binaryResolver, logger }: UpdateModu
     homeDir: homedir(),
     state: context.globalState,
     now: Date.now,
-    resolveBinaryPath: async () => {
-      const resolution = await binaryResolver.resolve();
-      return resolution.kind === "resolved" ? resolution.binaryPath : undefined;
-    },
+    resolveBinaryPath: async () => binaryPathOf(await binaryResolver.resolve()),
     ask: (message, actions) => vscode.window.showInformationMessage(message, ...actions),
     onUpdated: () => binaryResolver.clearCache("installation-completed"),
     showInformation: (message) => void vscode.window.showInformationMessage(message),
