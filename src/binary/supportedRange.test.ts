@@ -4,15 +4,16 @@ import { isInSupportedRange } from "./supportedRange";
 describe("isInSupportedRange", () => {
   it.each([
     [0, 5, 0],
-    [0, 5, 3],
     [0, 5, 99],
-  ] as const)("accepts %i.%i.%i, from v0.5.0 and earlier than v0.6.0", (...numbers) => {
+    [0, 6, 0],
+    [0, 6, 99],
+  ] as const)("accepts %i.%i.%i, from v0.5.0 and earlier than v0.7.0", (...numbers) => {
     expect(isInSupportedRange(numbers)).toBe(true);
   });
 
   it.each([
     [0, 4, 99],
-    [0, 6, 0],
+    [0, 7, 0],
     [0, 10, 0],
     [1, 0, 0],
   ] as const)("rejects %i.%i.%i, outside the range", (...numbers) => {

@@ -133,6 +133,21 @@ describe("statusText", () => {
     });
   });
 
+  it("names the version of an unsupported binary, with the command cdd.installBinary", () => {
+    const record: DocumentRecord = { ...recordOfState("unsupported-binary"), detail: "v0.7.0" };
+
+    expect(statusOfRecord(record)).toEqual({
+      text: "CDD: cdd v0.7.0 is not supported",
+      severity: "warning",
+      busy: false,
+      commandId: "cdd.installBinary",
+    });
+  });
+
+  it("shows a path with a comma as a file that is not supported", () => {
+    expect(statusOfRecord(recordOfState("unsupported-path")).text).toBe("CDD: file not supported");
+  });
+
   it("row 11: output-file-configured", () => {
     expect(statusOfRecord(recordOfState("output-file-configured"))).toEqual({
       text: "CDD: reporter.outputFile is not supported in the editor",

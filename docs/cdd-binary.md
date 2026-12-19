@@ -12,18 +12,20 @@ If `cdd.binaryPath` is empty, the extension tries these locations in this order 
 2. `cdd-lint` on `PATH`. A `go install` of cdd-lint before `v0.3.0` produces this name. From `v0.3.0`, `go install github.com/jonasalessi/cdd-lint/cmd/cdd@latest` produces `cdd`.
 3. The managed binary that the extension installed. If more than one version is installed, the extension uses the newest valid one.
 
-A binary is valid when `<path> version` completes in 5 seconds and reports a version from `v0.5.0` and earlier than `v0.6.0`. A development build (`dev`) is also valid. Earlier releases write a report that the extension cannot read, and a later release can change it. A binary on `PATH` with a version outside this range is skipped, and the extension tries the next location.
+A binary is valid when `<path> version` completes in 5 seconds and reports a version from `v0.5.0` and earlier than `v0.7.0`. A development build (`dev`) is also valid. Earlier releases write a report that the extension cannot read, and a later release can change it. A binary on `PATH` with a version outside this range is skipped, and the extension tries the next location.
+
+If no location has a valid binary, but one has a version outside the range, the extension shows an error with the version and the path of that binary, for example `CDD v0.7.0 at /usr/local/bin/cdd is not supported.`, with the actions `Install` and `Select Binary`. It shows this error one time for each binary in a window session.
 
 ## Installation with your consent
 
 The extension never downloads or installs a binary without your approval. The first installation starts only after one of these actions:
 
-- You select `Install` in the notification `CDD binary not found. Install CDD v0.5.0 from github.com?`. The extension shows this notification a maximum of one time in each window session. If you select `Don't Ask Again`, the extension does not show it again.
+- You select `Install` in the notification `CDD binary not found. Install CDD v0.6.0 from github.com?`. The extension shows this notification a maximum of one time in each window session. If you select `Don't Ask Again`, the extension does not show it again.
 - You run `CDD: Install Managed Binary` and select `Install` in the dialog.
 
 The installation is safe by design:
 
-- The first installation installs only cdd-lint `v0.5.0`, from `github.com`, over HTTPS.
+- The first installation installs only cdd-lint `v0.6.0`, from `github.com`, over HTTPS.
 - For the first installation, the extension compares the SHA-256 of the download with a value that is part of the extension. If the values are not equal, the installation stops.
 - The extension stores the binary in its own storage directory. It does not change `PATH` and does not need administrator rights.
 - The extension installs an update only after you select `Update`, or when you set `cdd.updates` to `auto`. Set `cdd.updates` to `off` to stop the daily request to `github.com`.
@@ -39,8 +41,10 @@ The extension offers a release only when all these conditions are true:
 
 - The tag is a stable SemVer 2.0 version, for example `v0.5.1`.
 - The release is later than the version of the binary in use. A development build gets no offer.
-- The release is in the range that this version of the extension supports: `v0.5.0` or later, and earlier than `v0.6.0`.
+- The release is in the range that this version of the extension supports: `v0.5.0` or later, and earlier than `v0.7.0`.
 - You did not select `Skip this version` for this release or for a later one.
+
+A binary with a version older than the range also gets this offer, so a new extension version can replace an old managed binary.
 
 The next step depends on the binary in use:
 

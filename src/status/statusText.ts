@@ -15,8 +15,11 @@ const statusOfState: Record<RecordState, (record: DocumentRecord) => StatusText>
   "no-config": () => information("CDD: no cdd.config.yaml", "cdd.createConfiguration"),
   "no-binary": () => warning("CDD: binary not found", "cdd.installBinary"),
   "invalid-binary": () => warning("CDD: configured binary not valid", "cdd.selectBinary"),
+  "unsupported-binary": (record) =>
+    warning(`CDD: cdd ${record.detail} is not supported`, "cdd.installBinary"),
   "output-file-configured": () =>
     warning("CDD: reporter.outputFile is not supported in the editor"),
+  "unsupported-path": () => information("CDD: file not supported"),
   warning: (record) => warning(`CDD: ${record.detail ?? "analysis warning"}`),
   error: () => ({
     text: "CDD: analysis failed",

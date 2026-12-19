@@ -128,12 +128,13 @@ describe("package.json", () => {
     );
   });
 
-  it("binds cdd.toggleIcpDetails to ctrl+alt+d, and to cmd+alt+d on macOS", () => {
+  // cmd+alt+d shows or hides the Dock on macOS, so the key never reaches VS Code.
+  it("binds cdd.toggleIcpDetails to ctrl+alt+d, and to shift+cmd+alt+d on macOS", () => {
     expect(manifest.contributes.keybindings).toContainEqual(
       expect.objectContaining({
         command: "cdd.toggleIcpDetails",
         key: "ctrl+alt+d",
-        mac: "cmd+alt+d",
+        mac: "shift+cmd+alt+d",
       }),
     );
   });

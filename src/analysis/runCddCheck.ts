@@ -1,4 +1,5 @@
 import type { ExecFileException } from "node:child_process";
+import { checkTimeLimitMs, reportSizeLimitBytes, stopReasonOf } from "./runLimits";
 
 export type CheckRequest = {
   binaryPath: string;
@@ -14,6 +15,8 @@ export type RunResult = {
   durationMs: number;
   wasKilled: boolean;
   startError: NodeJS.ErrnoException | undefined;
+  // Why the extension stopped the run, when cdd did not end by itself.
+  stopReason: string | undefined;
 };
 
 export type CheckRun = { kind: "completed"; result: RunResult } | { kind: "aborted" };
@@ -26,6 +29,7 @@ export type CheckRunOptions = {
   shell: false;
   windowsHide: boolean;
   encoding: "utf8";
+  maxBuffer: number;
 };
 
 export type CheckExecFileCallback = (
@@ -47,8 +51,6 @@ type ProcessOutput = {
   stderr: string;
 };
 
-export const checkTimeLimitMs = 10_000;
-
 const nodeErrorCodePrefix = "ERR_";
 
 export async function runCddCheck(
@@ -66,7 +68,8 @@ export async function runCddCheck(
 }
 
 export function checkArguments(relativePath: string): string[] {
-  return ["check", relativePath, "--all", "--explain", "--format", "json"];
+  // "--" ends the flags, so a file name that starts with "-" stays a path.
+  return ["check", "--all", "--explain", "--format", "json", "--", relativePath];
 }
 
 function execute(request: CheckRequest, execFile: CheckExecFile): Promise<ProcessOutput> {
@@ -91,6 +94,7 @@ function runOptionsOf(request: CheckRequest): CheckRunOptions {
     shell: false,
     windowsHide: true,
     encoding: "utf8",
+    maxBuffer: reportSizeLimitBytes,
   };
 }
 
@@ -103,6 +107,7 @@ function toRunResult(output: ProcessOutput, durationMs: number): RunResult {
     durationMs,
     wasKilled: error?.killed === true,
     startError: startErrorOf(error),
+    stopReason: stopReasonOf(error),
   };
 }
 

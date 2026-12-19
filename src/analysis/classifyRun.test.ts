@@ -48,6 +48,7 @@ function runResult(changes: Partial<RunResult> = {}): RunResult {
     durationMs: 10,
     wasKilled: false,
     startError: undefined,
+    stopReason: undefined,
     ...changes,
   };
 }

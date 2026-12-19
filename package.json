@@ -61,13 +61,13 @@
         "command": "cdd.analyzeCurrentFile",
         "key": "ctrl+alt+a",
         "mac": "cmd+alt+a",
-        "when": "editorTextFocus && resourceScheme == file && resourceExtname =~ /^\\.(go|java|kt|ts|tsx)$/"
+        "when": "editorTextFocus && resourceScheme == file && resourceExtname =~ /^\\.(go|java|kt|ts|tsx|mts|cts)$/"
       },
       {
         "command": "cdd.toggleIcpDetails",
         "key": "ctrl+alt+d",
-        "mac": "cmd+alt+d",
-        "when": "editorTextFocus && resourceScheme == file && resourceExtname =~ /^\\.(go|java|kt|ts|tsx)$/"
+        "mac": "shift+cmd+alt+d",
+        "when": "editorTextFocus && resourceScheme == file && resourceExtname =~ /^\\.(go|java|kt|ts|tsx|mts|cts)$/"
       }
     ],
     "configuration": {

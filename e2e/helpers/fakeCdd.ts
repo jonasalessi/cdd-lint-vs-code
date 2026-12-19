@@ -135,7 +135,7 @@ export function readRuns(): string[] {
 }
 
 export function runOf(relativePath: string): string {
-  return `check ${relativePath} --all --explain --format json`;
+  return `check --all --explain --format json -- ${relativePath}`;
 }
 
 // Waits until the call log has a minimum of `count` runs. Gives the runs.

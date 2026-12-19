@@ -31,7 +31,7 @@ flowchart LR
     events --> scheduler --> pipeline
     pipeline --> config
     pipeline --> binary
-    pipeline -->|"cdd check file --all --explain --format json"| cdd
+    pipeline -->|"cdd check --all --explain --format json -- file"| cdd
     pipeline -->|record| store
     store -->|change event| lenses
     store -->|change event| diagnostics
@@ -94,7 +94,7 @@ If a new cdd-lint release changes its output, the contract tests fail first. Sta
 ## Prerequisites
 
 - Node.js 22 or later, and npm.
-- A `cdd` binary on `PATH`, version `v0.5.0` or later and earlier than `v0.6.0`. The contract tests run this binary.
+- A `cdd` binary on `PATH`, version `v0.5.0` or later and earlier than `v0.7.0`. The contract tests run this binary.
 - The `code` command on `PATH`. To add it, run `Shell Command: Install 'code' command in PATH` from the VS Code command palette.
 
 Install the dependencies:
@@ -178,7 +178,7 @@ The extension-host tests open VS Code windows. Do not use the keyboard or the mo
 - The extension never calculates ICP. The `cdd` binary is the only source of the scores.
 - Keep the hand-kept lists equal. `pinnedAssets` in `src/binary/pinnedRelease.ts` must equal `assets` in `scripts/fetch-cdd.mjs`. A file added to the VSIX goes in both `.vscodeignore` and `allowedFiles` of `scripts/check-vsix.mjs`.
 - When you move the pinned cdd-lint release (`pinnedVersion`), run the contract tests with the new binary first. Then update `pinnedVersion` and the `version` of `scripts/fetch-cdd.mjs`, both asset tables with the names and the SHA-256 values of `cdd_<version>_checksums.txt` of that release, and the version in `README.md` and `docs/cdd-binary.md`. `releaseAssetName` in `src/binary/releaseAssetName.ts` must give the same names. After the contract tests pass with a later release, move `supportedRange` in `src/binary/supportedRange.ts`. The version check of the binary and the update check both read it.
-- A change to how the extension reads `cdd check <file> --all --explain --format json` or `cdd version` needs a contract test in `contract/` that runs the real binary.
+- A change to how the extension reads `cdd check --all --explain --format json -- <file>` or `cdd version` needs a contract test in `contract/` that runs the real binary.
 - A new setting, command or keybinding in `package.json` gets a description in `README.md` (Configuration, or Commands and keyboard shortcuts) and a line in `CHANGELOG.md`. A keybinding works only in a supported file: its `when` clause uses the extensions of `supportedExtensions`.
 - The settings `cdd.*`, the command IDs and the capabilities in `package.json` keep their names and scopes. If one changes, mark the change **Breaking** in `CHANGELOG.md`.
 - `@types/vscode` stays equal to `engines.vscode` (now `1.90.0`). `vsce` refuses a VSIX whose `@types/vscode` is newer than the engine. Move both together, and only on purpose.

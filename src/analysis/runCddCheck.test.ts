@@ -67,15 +67,16 @@ describe("runCddCheck", () => {
       expect(fake.calls[0]?.file).toBe(binaryPath);
       expect(fake.calls[0]?.args).toEqual([
         "check",
-        relativePath,
         "--all",
         "--explain",
         "--format",
         "json",
+        "--",
+        relativePath,
       ]);
     });
 
-    it("uses the configuration directory, no shell, and the 10 second limit", async () => {
+    it("uses the configuration directory, no shell, and the time and size limits", async () => {
       const fake = createPendingExecFile();
       const signal = new AbortController().signal;
 
@@ -90,6 +91,7 @@ describe("runCddCheck", () => {
         shell: false,
         windowsHide: true,
         encoding: "utf8",
+        maxBuffer: 64 * 1024 * 1024,
       });
     });
   });
@@ -124,6 +126,7 @@ describe("runCddCheck", () => {
       const result = await resultOf({ error: { killed: true, signal: "SIGKILL" } });
 
       expect(result).toMatchObject({ wasKilled: true, exitCode: null, startError: undefined });
+      expect(result.stopReason).toBe("The run took more than 10 seconds.");
     });
 
     it.each(["ENOENT", "EACCES"])("gives the start error %s", async (code) => {
@@ -137,6 +140,7 @@ describe("runCddCheck", () => {
       const result = await resultOf({ error: { code: "ERR_CHILD_PROCESS_STDIO_MAXBUFFER" } });
 
       expect(result).toMatchObject({ startError: undefined, wasKilled: false, exitCode: null });
+      expect(result.stopReason).toBe("The report is larger than 64 MiB.");
     });
 
     it("gives no start error and no exit code when the process function throws", async () => {
@@ -207,13 +211,22 @@ describe("runCddCheck", () => {
       expect(checkRun.kind === "completed" && checkRun.result.stdout.split("\n")).toEqual([
         directory,
         "check",
-        relativePath,
         "--all",
         "--explain",
         "--format",
         "json",
+        "--",
+        relativePath,
         "",
       ]);
+    });
+
+    it("reads a report that is larger than the 1 MiB default of Node", async () => {
+      const bigScript = createScript("big-cdd", "head -c 2000000 /dev/zero | tr '\\0' 'a'");
+
+      const checkRun = await runScript(bigScript);
+
+      expect(checkRun.kind === "completed" && checkRun.result.stdout).toHaveLength(2_000_000);
     });
 
     it("gives the exit code and the two streams of a failed run", async () => {

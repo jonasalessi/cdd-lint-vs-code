@@ -3,7 +3,9 @@ import type { AnalysisNotifications } from "@app/analysis/analysisDependencies";
 import { readBinaryPathSetting } from "@app/binary/binaryPathSetting";
 import { startInstallation } from "@app/install/installFlow";
 import type { InstallFlow } from "@app/install/installTypes";
-import { createAnalysisNotifications, type NotificationUi } from "./analysisNotifications";
+import { selectAsset } from "@app/install/selectAsset";
+import { createAnalysisNotifications } from "./analysisNotifications";
+import type { NotificationUi } from "./notice";
 import { notifyNoBinary } from "./installPrompt";
 import type { NotifyOnce } from "./notifyOnce";
 
@@ -36,5 +38,6 @@ export function createNotifications(modules: NotificationModules): AnalysisNotif
     once,
     getBinaryPathSetting: readBinaryPathSetting,
     notifyNoBinary: () => notifyNoBinary(installPrompt),
+    canInstall: selectAsset(installPrompt.host) !== undefined,
   });
 }

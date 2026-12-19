@@ -15,12 +15,18 @@ function documentNamed(fileName: string, changes: Partial<DocumentIdentity> = {}
 }
 
 describe("isSupportedDocument", () => {
-  it.each(["order.go", "Order.java", "Order.kt", "order.ts", "Order.tsx", "order.d.ts"])(
-    "supports %s",
-    (fileName) => {
-      expect(isSupportedDocument(documentNamed(fileName))).toBe(true);
-    },
-  );
+  it.each([
+    "order.go",
+    "Order.java",
+    "Order.kt",
+    "order.ts",
+    "Order.tsx",
+    "order.d.ts",
+    "order.mts",
+    "order.cts",
+  ])("supports %s", (fileName) => {
+    expect(isSupportedDocument(documentNamed(fileName))).toBe(true);
+  });
 
   it.each(["order.js", "order.jsx", "order.kts", "order.py", "order.ts.bak", "order", ".ts"])(
     "does not support %s",
@@ -63,6 +69,8 @@ describe("supportedDocumentSelectors", () => {
       { scheme: "file", pattern: "**/*.kt" },
       { scheme: "file", pattern: "**/*.ts" },
       { scheme: "file", pattern: "**/*.tsx" },
+      { scheme: "file", pattern: "**/*.mts" },
+      { scheme: "file", pattern: "**/*.cts" },
     ]);
   });
 });

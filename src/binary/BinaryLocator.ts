@@ -1,7 +1,7 @@
 import { findOnPath } from "./findOnPath";
 import { managedBinaryCandidates } from "./managedVersions";
-import type { BinaryFailureClass } from "./binaryFailureClass";
 import { logValidation, type BinaryLog } from "./binaryLog";
+import { failedDiscoveryOf, type BinaryResolution } from "./binaryResolution";
 import { validateBinary, type BinaryValidation, type ExecFileFunction } from "./validateBinary";
 
 export type BinaryLocatorDependencies = {
@@ -12,11 +12,6 @@ export type BinaryLocatorDependencies = {
   storageDir: string;
   log: BinaryLog;
 };
-
-export type BinaryResolution =
-  | { kind: "resolved"; binaryPath: string }
-  | { kind: "invalid-binary"; failureClass: BinaryFailureClass }
-  | { kind: "no-binary" };
 
 type Candidate = {
   label: string;
@@ -39,13 +34,15 @@ export class BinaryLocator {
   }
 
   private async discover(): Promise<BinaryResolution> {
+    const rejected: BinaryValidation[] = [];
     for (const candidate of await this.discoveryCandidates()) {
       const validation = await this.validateCandidate(candidate);
       if (validation.isValid) {
         return { kind: "resolved", binaryPath: validation.binaryPath };
       }
+      rejected.push(validation);
     }
-    return { kind: "no-binary" };
+    return failedDiscoveryOf(rejected);
   }
 
   private async discoveryCandidates(): Promise<Candidate[]> {

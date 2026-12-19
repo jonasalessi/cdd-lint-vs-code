@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
 import { EventEmitter } from "node:events";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { ExecFileFunction } from "@app/binary/validateBinary";
 import { buildTarGz } from "@app/install/archiveFixtures";
@@ -143,11 +143,19 @@ describe("checkForUpdate", () => {
   });
 
   it("requirement 3: shows nothing for a release out of the supported range", async () => {
-    routes[latestReleaseUrl] = { status: 302, location: tagLocation("v0.6.0") };
+    routes[latestReleaseUrl] = { status: 302, location: tagLocation("v0.7.0") };
 
     await checkForUpdate(flowWith());
 
     await expectNoUpdate();
+  });
+
+  it("offers v0.6.0 to a managed binary of v0.5.0", async () => {
+    routes[latestReleaseUrl] = { status: 302, location: tagLocation("v0.6.0") };
+
+    await checkForUpdate(flowWith());
+
+    expect(asks.map((ask) => ask.message)).toEqual(["CDD v0.6.0 is available."]);
   });
 
   it("installs the release into its own folder after Update, and keeps the old folder", async () => {
@@ -161,6 +169,35 @@ describe("checkForUpdate", () => {
       "v0.5.1/": "",
       "v0.5.1/cdd": binaryContent,
     });
+  });
+
+  it.skipIf(process.platform === "win32")(
+    "follows the link of a binary on PATH to tell that it comes from Homebrew",
+    async () => {
+      const cellarPath = join(tempDir, "Cellar", "cdd", "bin", "cdd");
+      const linkPath = join(tempDir, "bin", "cdd");
+      await writeStorageFile(tempDir, "Cellar/cdd/bin/cdd", "brew binary");
+      await mkdir(dirname(linkPath), { recursive: true });
+      await symlink(cellarPath, linkPath);
+
+      await checkForUpdate(flowWith({ binaryPath: linkPath }));
+
+      expect(asks.map((ask) => ask.message)).toEqual([
+        "CDD v0.5.1 is available. Upgrade it with `brew upgrade cdd`.",
+      ]);
+    },
+  );
+
+  it("updates a managed binary that is older than the supported range", async () => {
+    const tooOldUntilUpdated: ExecFileFunction = (file, args, options, callback) =>
+      file === managedPath
+        ? callback(null, "cdd v0.4.0\n", "")
+        : existingBinaryIsValid(file, args, options, callback);
+
+    await checkForUpdate(flowWith({ mode: "auto", execFile: tooOldUntilUpdated }));
+
+    expect(updatedEvents).toBe(1);
+    expect(informations).toEqual(["CDD v0.5.1 is installed."]);
   });
 
   it("installs with no question in the auto mode", async () => {

@@ -9,7 +9,9 @@ export type RecordState =
   | "no-config"
   | "no-binary"
   | "invalid-binary"
-  | "output-file-configured";
+  | "unsupported-binary"
+  | "output-file-configured"
+  | "unsupported-path";
 
 export type DocumentRecord = {
   state: RecordState;

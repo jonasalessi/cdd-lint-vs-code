@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { mkdir, rename } from "node:fs/promises";
+import { copyFile, mkdir, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { classifyRun } from "@app/analysis/classifyRun";
@@ -36,6 +36,25 @@ describe("runCddCheck with the real binary", () => {
       blocked: false,
       units: [{ name: "Order", kind: "class", status: "ok", isDeclaredInDocument: true }],
     });
+  });
+
+  it("analyzes a file whose name looks like a flag as a path", async () => {
+    const relativePath = "--config=order.ts";
+    await copyFile(documentPath, join(configDir, relativePath));
+
+    const run = await runCompletedCheck({ configDir, relativePath });
+
+    expect(parseReport(run.stdout)?.files.map((file) => file.path)).toEqual([relativePath]);
+  });
+
+  it("reads a report that is larger than 1 MiB", async () => {
+    const branches = "  if (value) { return; }\n".repeat(8000);
+    await writeFile(documentPath, `export function f(value: boolean) {\n${branches}}\n`);
+
+    const run = await runCompletedCheck({ configDir, relativePath: "my src/order service.ts" });
+
+    expect(run.stdout.length).toBeGreaterThan(1024 * 1024);
+    expect(classifyRun(run, "my src/order service.ts")).toMatchObject({ kind: "measured" });
   });
 
   it("gives aborted and starts no analysis when the signal is aborted", async () => {

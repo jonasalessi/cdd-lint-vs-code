@@ -23,7 +23,8 @@ describe("decideUpdate", () => {
   );
 
   it.each([
-    ["v0.6.0", undefined],
+    ["v0.6.0", "v0.6.0"],
+    ["v0.7.0", undefined],
     ["v1.0.0", undefined],
     ["v0.5.9", "v0.5.9"],
   ])("requirement 3: for the latest release %s offers %s", (latestTag, offered) => {

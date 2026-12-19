@@ -1,4 +1,5 @@
 import { basename, extname } from "node:path";
+import { hasNoComma } from "./hasNoComma";
 
 export type DocumentIdentity = {
   scheme: string;
@@ -11,7 +12,7 @@ export type SupportedDocumentSelector = {
   pattern: string;
 };
 
-export const supportedExtensions = [".go", ".java", ".kt", ".ts", ".tsx"];
+export const supportedExtensions = [".go", ".java", ".kt", ".ts", ".tsx", ".mts", ".cts"];
 
 // The CodeLens provider and the status item register with these selectors.
 export const supportedDocumentSelectors: SupportedDocumentSelector[] = supportedExtensions.map(
@@ -25,9 +26,4 @@ export function isSupportedDocument(document: DocumentIdentity): boolean {
     supportedExtensions.includes(extname(document.filePath)) &&
     hasNoComma(basename(document.filePath))
   );
-}
-
-// The CLI splits its path arguments on commas.
-function hasNoComma(fileName: string): boolean {
-  return !fileName.includes(",");
 }

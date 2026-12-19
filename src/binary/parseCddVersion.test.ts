@@ -21,15 +21,15 @@ describe("parseCddVersion", () => {
     });
   });
 
-  it.each(["v0.5.1", "v0.5.3", "v0.5.99", "v0.5.2-rc1"])(
-    "supports the release %s, earlier than v0.6.0",
+  it.each(["v0.5.1", "v0.5.99", "v0.5.2-rc1", "v0.6.0", "v0.6.0-rc1", "v0.6.99"])(
+    "supports the release %s, earlier than v0.7.0",
     (token) => {
       expect(parseCddVersion(`cdd ${token}\n`).kind).toBe("supported");
     },
   );
 
-  it.each(["v0.6.0", "v0.6.0-rc1", "v0.10.0", "v1.0.0", "v2.3.4-rc1"])(
-    "gives unsupported-version for the release %s, from v0.6.0 up",
+  it.each(["v0.7.0", "v0.7.0-rc1", "v0.10.0", "v1.0.0", "v2.3.4-rc1"])(
+    "gives unsupported-version for the release %s, from v0.7.0 up",
     (token) => {
       expect(parseCddVersion(`cdd ${token}\n`)).toEqual({ kind: "unsupported-version", token });
     },

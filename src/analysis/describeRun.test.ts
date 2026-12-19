@@ -18,6 +18,7 @@ function classifiedRun(outcome: RunOutcome, result: Partial<RunResult> = {}): Cl
     durationMs: 12,
     wasKilled: false,
     startError: undefined,
+    stopReason: undefined,
     ...result,
   };
   return { request, result: completeResult, outcome };
@@ -28,7 +29,7 @@ describe("describeRun", () => {
     const run = classifiedRun({ kind: "measured", units: [], blocked: false }, { exitCode: 1 });
 
     expect(describeRun(run)).toBe(
-      'Run /opt/bin/cdd ["check","src/order service.ts","--all","--explain","--format","json"] ' +
+      'Run /opt/bin/cdd ["check","--all","--explain","--format","json","--","src/order service.ts"] ' +
         "in /project/app: 12 ms, exit code 1, outcome measured",
     );
   });
@@ -58,6 +59,14 @@ describe("describeRunFailure", () => {
     const failure = describeRunFailure(classifiedRun({ kind: "failed" }, { startError }));
 
     expect(failure).toBe("stderr of the run: spawn /opt/bin/cdd ENOENT");
+  });
+
+  it("says why the extension stopped a run", () => {
+    const stopReason = "The report is larger than 64 MiB.";
+
+    const failure = describeRunFailure(classifiedRun({ kind: "failed" }, { stopReason }));
+
+    expect(failure).toBe("The report is larger than 64 MiB.\nstderr of the run: ");
   });
 
   it.each<RunOutcome>([

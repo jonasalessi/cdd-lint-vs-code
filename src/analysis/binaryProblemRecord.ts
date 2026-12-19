@@ -1,4 +1,4 @@
-import type { BinaryResolution } from "@app/binary/BinaryLocator";
+import type { BinaryResolution } from "@app/binary/binaryResolution";
 import type { AnalysisNotifications } from "./analysisDependencies";
 import { recordOfState, type DocumentRecord } from "./documentRecord";
 
@@ -8,10 +8,15 @@ export function recordOfBinaryProblem(
   binary: BinaryProblem,
   notify: AnalysisNotifications,
 ): DocumentRecord {
-  if (binary.kind === "invalid-binary") {
-    notify.invalidBinary(binary.failureClass);
-  } else {
-    notify.noBinary();
+  switch (binary.kind) {
+    case "invalid-binary":
+      notify.invalidBinary(binary.failureClass);
+      return recordOfState(binary.kind);
+    case "unsupported-binary":
+      notify.unsupportedBinary(binary);
+      return { ...recordOfState(binary.kind), detail: binary.versionToken };
+    case "no-binary":
+      notify.noBinary();
+      return recordOfState(binary.kind);
   }
-  return recordOfState(binary.kind);
 }

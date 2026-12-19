@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import type { BinaryResolution } from "@app/binary/BinaryLocator";
+import type { BinaryResolution } from "@app/binary/binaryResolution";
 import { configFileName } from "./findConfig";
 
 export type ConfigCreationFacts = {

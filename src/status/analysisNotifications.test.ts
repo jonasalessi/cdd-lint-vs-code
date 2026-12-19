@@ -49,14 +49,68 @@ describe("the analysis notifications", () => {
       once,
       getBinaryPathSetting: () => binaryPathSetting,
       notifyNoBinary: () => (noBinaryCalls += 1),
+      canInstall: true,
     });
   });
+
+  function notificationsWithNoInstall(): AnalysisNotifications {
+    return createAnalysisNotifications({
+      ui: { showWarning: showAs("warning"), showError: showAs("error"), runCommand: () => {} },
+      once,
+      getBinaryPathSetting: () => binaryPathSetting,
+      notifyNoBinary: () => {},
+      canInstall: false,
+    });
+  }
 
   it("passes no-binary to the install prompt", () => {
     notify.noBinary();
 
     expect(noBinaryCalls).toBe(1);
     expect(shownMessages).toEqual([]);
+  });
+
+  describe("unsupported-binary", () => {
+    const binary = { binaryPath: "/opt/bin/cdd", versionToken: "v0.7.0" };
+
+    it("names the version, the path and the supported range, with two actions", () => {
+      notify.unsupportedBinary(binary);
+
+      expect(shownMessages).toEqual([
+        {
+          level: "error",
+          message:
+            "CDD v0.7.0 at /opt/bin/cdd is not supported. This extension needs cdd v0.5.0 or later and earlier than v0.7.0.",
+          actions: ["Install", "Select Binary"],
+        },
+      ]);
+    });
+
+    it.each([
+      ["Install", "cdd.installBinary"],
+      ["Select Binary", "cdd.selectBinary"],
+    ])("runs the command of %s", async (action, commandId) => {
+      answer = action;
+
+      notify.unsupportedBinary(binary);
+      await answersAreHandled();
+
+      expect(commandCalls).toEqual([[commandId]]);
+    });
+
+    it("shows one error for each binary and version", () => {
+      notify.unsupportedBinary(binary);
+      notify.unsupportedBinary(binary);
+      notify.unsupportedBinary({ ...binary, versionToken: "v0.8.0" });
+
+      expect(shownMessages).toHaveLength(2);
+    });
+
+    it("offers no installation on a platform with no prebuilt binary", () => {
+      notificationsWithNoInstall().unsupportedBinary(binary);
+
+      expect(shownMessages.map((shown) => shown.actions)).toEqual([["Select Binary"]]);
+    });
   });
 
   describe("invalid-binary", () => {

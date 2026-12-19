@@ -18,7 +18,17 @@ describe("upgradeAdviceOf", () => {
     ["/usr/local/bin/cdd", "/home/ana", releasePageAdvice],
     ["/home/bob/.local/bin/cdd", "/home/ana", releasePageAdvice],
   ])("gives the advice for %s", (binaryPath, homeDir, advice) => {
-    expect(upgradeAdviceOf({ binaryPath, homeDir })).toBe(advice);
+    expect(upgradeAdviceOf({ binaryPath, realPath: binaryPath, homeDir })).toBe(advice);
+  });
+
+  it("gives the brew advice for a link into the Cellar of an Intel Mac", () => {
+    const installed = {
+      binaryPath: "/usr/local/bin/cdd",
+      realPath: "/usr/local/Cellar/cdd/0.6.0/bin/cdd",
+      homeDir: "/Users/ana",
+    };
+
+    expect(upgradeAdviceOf(installed)).toBe(brewAdvice);
   });
 
   it("names the three upgrade ways of cdd-lint", () => {

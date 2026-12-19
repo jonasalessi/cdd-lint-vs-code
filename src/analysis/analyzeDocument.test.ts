@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import type { BinaryResolution } from "@app/binary/BinaryLocator";
+import type { BinaryResolution } from "@app/binary/binaryResolution";
 import type { CacheClearCause } from "@app/binary/BinaryResolver";
 import type { ConfigResolution } from "@app/config/ConfigResolver";
 import type { AnalysisDependencies, AnalysisResult, AnalysisTarget } from "./analysisDependencies";
@@ -37,6 +37,7 @@ function completedRun(result: Partial<RunResult>): CheckRun {
     durationMs: 12,
     wasKilled: false,
     startError: undefined,
+    stopReason: undefined,
     ...result,
   };
   return { kind: "completed", result: completeResult };
@@ -71,6 +72,8 @@ describe("analyzeDocument", () => {
       notify: {
         noBinary: () => notifications.push(["noBinary"]),
         invalidBinary: (failureClass) => notifications.push(["invalidBinary", failureClass]),
+        unsupportedBinary: (binary) =>
+          notifications.push(["unsupportedBinary", binary.versionToken]),
         configNotValid: (notice) => notifications.push(["configNotValid", notice]),
         outputFileConfigured: (notice) => notifications.push(["outputFileConfigured", notice]),
       },
@@ -151,6 +154,17 @@ describe("analyzeDocument", () => {
       expect(await recordOfAnalysis()).toEqual(recordOfState("no-binary"));
       expect(checkRequests).toEqual([]);
       expect(notifications).toEqual([["noBinary"]]);
+    });
+
+    it("sets unsupported-binary with the version and starts no run", async () => {
+      binaryResolution = { kind: "unsupported-binary", binaryPath, versionToken: "v0.7.0" };
+
+      expect(await recordOfAnalysis()).toEqual({
+        ...recordOfState("unsupported-binary"),
+        detail: "v0.7.0",
+      });
+      expect(checkRequests).toEqual([]);
+      expect(notifications).toEqual([["unsupportedBinary", "v0.7.0"]]);
     });
 
     it("sets invalid-binary and starts no run", async () => {
@@ -263,12 +277,27 @@ describe("analyzeDocument", () => {
     });
   });
 
+  describe("a comma in a folder of the path from the configuration", () => {
+    const target = () => ({
+      documentPath: join(configDir, "v1,v2", "order.ts"),
+      workspaceFolderPath,
+      signal: abortController.signal,
+    });
+
+    it("gives the unsupported-path record and starts no run", async () => {
+      const result = await analyzeDocument(target(), dependencies());
+
+      expect(result).toEqual({ kind: "record", record: recordOfState("unsupported-path") });
+      expect(checkRequests).toEqual([]);
+    });
+  });
+
   describe("logging", () => {
     it("logs the run with its outcome", async () => {
       await analyze();
 
       expect(infoLines).toEqual([
-        `Run ${binaryPath} ["check","${relativePath}","--all","--explain","--format","json"] ` +
+        `Run ${binaryPath} ["check","--all","--explain","--format","json","--","${relativePath}"] ` +
           `in ${configDir}: 12 ms, exit code 0, outcome measured`,
       ]);
       expect(errorLines).toEqual([]);
