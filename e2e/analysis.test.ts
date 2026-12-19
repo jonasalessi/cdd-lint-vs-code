@@ -137,6 +137,18 @@ suite("analysis triggers", () => {
     assert.deepEqual(readRuns(), [sampleRun, sampleRun]);
   });
 
+  test("a change of the language mode starts one run", async () => {
+    const { document } = await openAnalyzedSample();
+
+    const changed = await vscode.languages.setTextDocumentLanguage(document, "typescriptreact");
+
+    await waitForRuns(2);
+    await waitForState(changed, "measured");
+    await settle();
+    assert.deepEqual(readRuns(), [sampleRun, sampleRun]);
+    await vscode.languages.setTextDocumentLanguage(changed, "typescript");
+  });
+
   test("a document in no-config starts no run", async () => {
     const editor = await openWorkspaceFile("no-config", "sample.ts");
 
