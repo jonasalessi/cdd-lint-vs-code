@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { dirname } from "node:path";
+import { decodeConfig } from "./decodeConfig";
 import { findConfig, type ConfigSearch } from "./findConfig";
 import { readOutputFile, type OutputFileSetting } from "./readOutputFile";
 
@@ -62,7 +63,7 @@ function cacheKeyOf(search: ConfigSearch): string {
 // A file that cannot be read has an unknown outputFile value, as a file that cannot be parsed.
 async function readOutputFileOf(configPath: string): Promise<OutputFileSetting> {
   try {
-    return readOutputFile(await readFile(configPath, "utf8"));
+    return readOutputFile(decodeConfig(await readFile(configPath)));
   } catch (error) {
     return { kind: "unparsable", reason: String(error) };
   }
