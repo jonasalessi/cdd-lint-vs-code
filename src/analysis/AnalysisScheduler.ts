@@ -27,6 +27,9 @@ export class AnalysisScheduler implements vscode.Disposable {
     const { queue, store } = this.dependencies;
     return [
       vscode.workspace.onDidSaveTextDocument((document) => queue.request(uriOf(document))),
+      vscode.workspace.onDidOpenTextDocument((document) =>
+        this.requestWhenVisible(uriOf(document)),
+      ),
       vscode.window.onDidChangeVisibleTextEditors(() => this.requestDocumentsThatEnteredView()),
       vscode.workspace.onDidChangeTextDocument((event) => this.handleChange(event)),
       vscode.workspace.onDidCloseTextDocument((document) => {
@@ -34,6 +37,13 @@ export class AnalysisScheduler implements vscode.Disposable {
         store.delete(uriOf(document));
       }),
     ];
+  }
+
+  // A change of the language mode closes and opens a document whose editor stays in view.
+  private requestWhenVisible(uri: string): void {
+    if (visibleDocumentUris().includes(uri)) {
+      this.dependencies.queue.request(uri);
+    }
   }
 
   private requestDocumentsThatEnteredView(): void {
