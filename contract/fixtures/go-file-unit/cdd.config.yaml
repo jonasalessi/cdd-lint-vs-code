@@ -1,0 +1,30 @@
+version: 2
+project_type: greenfield
+units:
+  go: file
+items:
+  go:
+    ".*":
+      conditional_branch: 1
+      error_check: 1
+      switch_case: 1
+      loop: 1
+      logical_operator: 1
+      contextual_coupling: 1
+      function_argument: 1
+icp-limits:
+  go:
+    ".*": 7
+enforcement:
+  block_on_ci: true
+  legacy_mode: strict_all
+timeout: 5m
+reporter:
+  format: console
+  outputFile: null
+internal_coupling:
+  auto_detect: true
+  packages: []
+include: []
+exclude: []
+tests: []

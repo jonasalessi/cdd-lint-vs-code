@@ -109,6 +109,16 @@ const reportRows: ReportRow[] = [
     },
   },
   {
+    row: "unit that is a whole file, named by the path of its file",
+    fixture: "go-file-unit",
+    relativePath: "order/discount.go",
+    exitCode: 0,
+    outcome: {
+      kind: "measured",
+      units: [{ name: "order/discount.go", kind: "file", files: ["order/discount.go"], total: 1 }],
+    },
+  },
+  {
     row: "source file with a syntax error",
     fixture: "syntax-error",
     relativePath: "src/broken.ts",

@@ -65,4 +65,16 @@ describe("shareTitleOf", () => {
 
     expect(shareTitleOf(group, 2)).toBe("2 ICP here · functions outside types: 5 / 25");
   });
+
+  it("names a file unit by its file, not by the text after the last dot of its path", () => {
+    const file = documentUnitOf({ name: "order/discount.go", kind: "file", total: 3, limit: 7 });
+
+    expect(shareTitleOf(file, 2)).toBe("2 ICP here · discount.go: 3 / 7");
+  });
+
+  it("names a file unit that has no folder by its file", () => {
+    const file = documentUnitOf({ name: "discount.go", kind: "file", total: 3, limit: 7 });
+
+    expect(shareTitleOf(file, 2)).toBe("2 ICP here · discount.go: 3 / 7");
+  });
 });
