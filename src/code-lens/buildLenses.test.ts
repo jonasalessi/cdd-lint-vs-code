@@ -45,8 +45,10 @@ describe("buildLenses", () => {
     expect(lens.scoreTitle).toBe("ICP: 10 / 10 (at limit)");
   });
 
-  it("does not mark a violation in the score title", () => {
-    expect(onlyLensOf(recordOf([violationOf({ total: 12 })])).scoreTitle).toBe("ICP: 12 / 10");
+  it("marks a unit over its limit in the score title", () => {
+    const lens = onlyLensOf(recordOf([violationOf({ total: 12 })]));
+
+    expect(lens.scoreTitle).toBe("$(warning) ICP: 12 / 10 (over by 2)");
   });
 
   it("starts the tooltip with the kind, the name and the score", () => {

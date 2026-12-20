@@ -14,6 +14,7 @@
 - The managed binary is cdd-lint `v0.6.0`. An installed `v0.5.0` stays valid.
 - At most four files are analyzed at the same time.
 - The score of the functions outside types has a name, `functions outside types · ICP: 5 / 25`, so that it does not read as the score of the function below it.
+- The score of a code unit over its limit has a warning icon and the excess, `⚠ ICP: 12 / 10 (over by 2)`.
 - In a Go file, each function that adds points shows them with the score of its group, for example `4 ICP here · collector: 25 / 25 (at limit)`. A type declared in another file now has these labels on its methods.
 
 ### Fixed

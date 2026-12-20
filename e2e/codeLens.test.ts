@@ -47,7 +47,7 @@ const isPaidUnit = fakeUnit("isPaid", 7, {
 
 const sampleScores: ShownScore[] = [
   { line: 0, title: "ICP: 4 / 10" },
-  { line: 6, title: "ICP: 16 / 10" },
+  { line: 6, title: "$(warning) ICP: 16 / 10 (over by 6)" },
 ];
 
 // Opens with-config/sample.ts and waits for the scores of the response that `setup` sets.
@@ -116,7 +116,7 @@ suite("CodeLens", () => {
 
     await waitForShownScores(editor.document, [
       { line: 1, title: "ICP: 4 / 10" },
-      { line: 7, title: "ICP: 16 / 10" },
+      { line: 7, title: "$(warning) ICP: 16 / 10 (over by 6)" },
     ]);
   });
 
@@ -131,7 +131,9 @@ suite("CodeLens", () => {
       await editor.document.save();
 
       await waitForRuns(2);
-      await waitForShownScores(editor.document, [{ line: 1, title: "ICP: 12 / 10" }]);
+      await waitForShownScores(editor.document, [
+        { line: 1, title: "$(warning) ICP: 12 / 10 (over by 2)" },
+      ]);
       await closeActiveEditor();
     } finally {
       restoreSample();

@@ -28,9 +28,10 @@ The ICP details are different: they hide while a file has unsaved changes, becau
 
 ### Editor: the score of each code unit
 
-One CodeLens line above each code unit, for example `ICP: 12 / 10 | Show ICP Details`. The tooltip of the score shows the items of the score.
+One CodeLens line above each code unit, for example `ICP: 4 / 10 | Show ICP Details`. The tooltip of the score shows the items of the score.
 
 - A code unit at its limit shows `(at limit)` after its score. It passes, so it has no diagnostic.
+- A code unit over its limit shows a warning icon and the excess, `⚠ ICP: 12 / 10 (over by 2)`, on each of its CodeLenses, in every language.
 - A code unit with an ICP of 0 has no CodeLens.
 - A code unit declared in another file, for example a Go type whose methods are in this file, has no declaration here. In a Go file, each of its methods that adds points has a CodeLens, `4 ICP here · collector: 25 / 25 (at limit)`: the points of the method, then the score of the whole unit. The diagnostic of the unit shows only in the file that declares it.
 - The code of a Go file that belongs to no type, its functions, is one code unit. Each function that adds points has a CodeLens, `2 ICP here · functions outside types: 5 / 25`. In a file of another language, this unit has one CodeLens, `functions outside types · ICP: 5 / 25`.

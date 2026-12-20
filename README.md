@@ -11,7 +11,7 @@ It brings [cdd-lint](https://github.com/jonasalessi/cdd-lint) and Cognitive-Driv
 The score is in Intrinsic Complexity Points (ICP). Each construct that makes a code unit harder to keep in your head adds points: branches, conditions, exception handling, coupling and inheritance. Your team selects these items, their points and the limit of a code unit in `cdd.config.yaml`. For example, a configuration can give 1 point to each `if` and 1 point to each `&&`, with a limit of 10 points.
 
 ```text
-ICP: 12 / 10 | Show ICP Details        ← over the limit: a warning in the Problems panel
+⚠ ICP: 12 / 10 (over by 2) | Show ICP Details    ← over the limit: also a warning in the Problems panel
 function settle(order: Order) { ... }
 ```
 
@@ -26,7 +26,7 @@ If the extension finds no `cdd` binary, it shows `CDD binary not found. Install 
 
 ## Features
 
-- **Inline scores.** Each code unit shows its score and its limit, for example `ICP: 12 / 10`. A code unit at its limit shows `ICP: 7 / 7 (at limit)`. In a Go file, each function also shows its own points and the score of its group, a type or the functions outside types, for example `4 ICP here · collector: 25 / 25 (at limit)`.
+- **Inline scores.** Each code unit shows its score and its limit, for example `ICP: 12 / 10`. A code unit at its limit shows `ICP: 7 / 7 (at limit)`, and one over its limit shows a warning icon, `⚠ ICP: 12 / 10 (over by 2)`. In a Go file, each function also shows its own points and the score of its group, a type or the functions outside types, for example `4 ICP here · collector: 25 / 25 (at limit)`.
 - **Score breakdown.** Hover over a score to see which items add the points.
 - **ICP details, line by line.** Click `Show ICP Details`, or press `Ctrl+Alt+D` (`Shift+Cmd+Alt+D` on macOS), to see at the end of each line the points that it adds, for example `+3 ICP · 1 conditional_branch, 2 logical_operator`. Hover over an `if` or a condition to see its points.
 - **Problems panel.** Each code unit over its limit is a warning, or an error when cdd-lint reports it as blocking.

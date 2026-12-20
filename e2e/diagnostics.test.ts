@@ -36,7 +36,7 @@ const orderUnit = fakeUnit("Order", 1);
 // Line 2 of sample.ts is "  total(prices: number[]): number {".
 const totalUnit = fakeUnit("total", 2, { kind: "method", total: 16, status: "violation" });
 const totalLine = 1;
-const totalLabel = "ICP: 16 / 10";
+const totalLabel = "$(warning) ICP: 16 / 10 (over by 6)";
 
 const sampleDiagnostics: ShownDiagnostic[] = [
   { line: totalLine, message: "method total has ICP 16, limit 10 (over by 6)." },
