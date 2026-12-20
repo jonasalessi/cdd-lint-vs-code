@@ -6,8 +6,8 @@ export type UnitOccurrence = {
   occurrence: CddOccurrence;
 };
 
-// A stale record gives no occurrences: an edit moves the constructs, and the record keeps the
-// positions of the saved content.
+// A stale record gives no occurrences: an edit moves the constructs, and only their lines follow
+// it, not their columns.
 export function scoredOccurrencesOf(record: DocumentRecord | undefined): UnitOccurrence[] {
   if (record === undefined || record.isStale) {
     return [];

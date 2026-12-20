@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CddOccurrence } from "@app/analysis/report";
 import { documentUnitOf } from "@app/analysis/unitFixtures";
-import { scoreTitleOf } from "./scoreTitle";
+import { scoreTitleOf, shareTitleOf } from "./scoreTitle";
 
 function pointsOnLine(line: number, points: number): CddOccurrence {
   return { item: "loop", path: "a.go", line, col: 1, end_line: line, end_col: 2, count: 1, points };
@@ -38,5 +38,17 @@ describe("scoreTitleOf", () => {
     expect(scoreTitleOf({ ...collector, name, status: "ok" })).toBe(
       "collector · ICP: 25 / 25 · 11 in this file",
     );
+  });
+});
+
+describe("shareTitleOf", () => {
+  it("gives the points of the function before the score of its type", () => {
+    expect(shareTitleOf(collector, 4)).toBe("4 ICP here · collector: 25 / 25 (at limit)");
+  });
+
+  it("names the group of the functions outside types", () => {
+    const group = documentUnitOf({ kind: "outside_types", total: 5, limit: 25 });
+
+    expect(shareTitleOf(group, 2)).toBe("2 ICP here · functions outside types: 5 / 25");
   });
 });

@@ -3,7 +3,8 @@ import type { AnalysisStore } from "@app/analysis/AnalysisStore";
 import { supportedDocumentSelectors } from "@app/analysis/isSupportedDocument";
 import type { DetailsVisibility } from "@app/icp-details/DetailsVisibility";
 import { toggleDetailsCommandId } from "@app/icp-details/toggleDetailsCommand";
-import { buildLenses, type UnitLens } from "./buildLenses";
+import { buildLenses } from "./buildLenses";
+import type { UnitLens } from "./unitLenses";
 
 export type LensSources = {
   store: AnalysisStore;
@@ -35,12 +36,13 @@ export class CddCodeLensProvider implements vscode.CodeLensProvider, vscode.Disp
     const uri = document.uri.toString();
     const lenses = buildLenses({
       record: this.sources.store.get(uri),
+      languageId: document.languageId,
       lineCount: document.lineCount,
       lineTextAt: (line) => document.lineAt(line).text,
       showCodeLens: readShowCodeLensSetting(),
       areDetailsShown: this.sources.visibility.isShown(uri),
     });
-    return lenses.flatMap((lens) => [toScoreLens(lens), toToggleLens(lens, uri)]);
+    return lenses.flatMap((lens) => [toScoreLens(lens), ...toToggleLenses(lens, uri)]);
   }
 
   private handleConfigurationChange(event: vscode.ConfigurationChangeEvent): void {
@@ -67,10 +69,11 @@ function toScoreLens(lens: UnitLens): vscode.CodeLens {
   });
 }
 
-function toToggleLens(lens: UnitLens, uri: string): vscode.CodeLens {
-  return new vscode.CodeLens(rangeOf(lens), {
-    title: lens.toggleTitle,
-    command: toggleDetailsCommandId,
-    arguments: [uri],
-  });
+function toToggleLenses(lens: UnitLens, uri: string): vscode.CodeLens[] {
+  const { toggleTitle } = lens;
+  if (toggleTitle === undefined) {
+    return [];
+  }
+  const command = { title: toggleTitle, command: toggleDetailsCommandId, arguments: [uri] };
+  return [new vscode.CodeLens(rangeOf(lens), command)];
 }
