@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { DocumentUnit } from "@app/analysis/documentUnits";
 import type { CddOccurrence } from "@app/analysis/report";
 import { documentUnitOf } from "@app/analysis/unitFixtures";
+import { goFunctionLinesOf } from "./goFunctionLine";
 import { lensesOfUnit, type DocumentView, type UnitLens } from "./unitLenses";
 
 const lines = [
@@ -20,7 +21,7 @@ const lines = [
 const view: DocumentView = {
   languageId: "go",
   lineCount: lines.length,
-  lineTextAt: (line) => lines[line] ?? "",
+  functionLineAt: goFunctionLinesOf((line) => lines[line] ?? ""),
   isStale: false,
   toggleTitle: "Show ICP Details",
 };

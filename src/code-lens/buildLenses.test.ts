@@ -170,4 +170,37 @@ describe("buildLenses", () => {
       "Hide ICP Details",
     );
   });
+
+  it("reads each line of a Go document once for all of its units", () => {
+    const lines = ["func a() {", "\tif ok {", "}", "func b() {", "\tif ok {", "}"];
+    const reads = { count: 0 };
+    const pointOnLine = (line: number) => ({
+      item: "conditional_branch",
+      path: "a.go",
+      line,
+      col: 1,
+      end_line: line,
+      end_col: 2,
+      count: 1,
+      points: 1,
+    });
+    const units = [
+      unitOf({ line: 1, name: "a", total: 1, occurrences: [pointOnLine(2)] }),
+      unitOf({ line: 4, name: "b", total: 1, occurrences: [pointOnLine(5)] }),
+    ];
+
+    buildLenses({
+      record: recordOf(units),
+      languageId: "go",
+      lineCount: lines.length,
+      lineTextAt: (line) => {
+        reads.count += 1;
+        return lines[line] ?? "";
+      },
+      showCodeLens: true,
+      areDetailsShown: false,
+    });
+
+    expect(reads.count).toBe(5);
+  });
 });

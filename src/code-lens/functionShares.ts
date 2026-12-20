@@ -1,21 +1,28 @@
 import type { CddOccurrence } from "@app/analysis/report";
-import { goFunctionLineOf, type LineTextAt } from "./goFunctionLine";
+import type { FunctionLineAt } from "./goFunctionLine";
 
 // The points that one function holds. The line is 0-based.
 export type FunctionShare = { line: number; points: number };
 
 export function functionSharesOf(
   occurrences: readonly CddOccurrence[],
-  lineTextAt: LineTextAt,
+  functionLineAt: FunctionLineAt,
 ): FunctionShare[] {
   const pointsOfFunction = new Map<number, number>();
   for (const { line, points } of occurrences.filter(({ points }) => points > 0)) {
-    const functionLine = goFunctionLineOf(line - 1, lineTextAt);
-    if (functionLine !== undefined) {
-      pointsOfFunction.set(functionLine, (pointsOfFunction.get(functionLine) ?? 0) + points);
-    }
+    addPoints(pointsOfFunction, functionLineAt(line - 1), points);
   }
   return sharesInLineOrder(pointsOfFunction);
+}
+
+function addPoints(
+  pointsOfFunction: Map<number, number>,
+  functionLine: number | undefined,
+  points: number,
+): void {
+  if (functionLine !== undefined) {
+    pointsOfFunction.set(functionLine, (pointsOfFunction.get(functionLine) ?? 0) + points);
+  }
 }
 
 function sharesInLineOrder(pointsOfFunction: Map<number, number>): FunctionShare[] {
