@@ -148,6 +148,25 @@ suite("CodeLens", () => {
     assert.deepEqual(cddDiagnosticsOf(editor.document.uri), []);
   });
 
+  test("a group and a type declared in another file have named scores", async () => {
+    const points = { item: "loop", path: "methods.go", col: 2, end_col: 3, count: 1, points: 1 };
+    const group = fakeUnit("methods.go (outside types)", 3, { kind: "outside_types" });
+    const order = fakeUnit("Order", 3, {
+      kind: "struct",
+      files: ["order.go", "methods.go"],
+      occurrences: [{ ...points, line: 9, end_line: 11 }],
+    });
+    setFakeResponse({ stdout: reportOf("methods.go", [group, order]) });
+
+    const editor = await openWorkspaceFile("with-config", "methods.go");
+    await waitForRuns(1);
+
+    await waitForShownScores(editor.document, [
+      { line: 2, title: "functions outside types · ICP: 4 / 10" },
+      { line: 6, title: "Order · ICP: 4 / 10 · 1 in this file" },
+    ]);
+  });
+
   test("with cdd.showCodeLens false, the provider returns no lenses", async () => {
     const editor = await openSampleWithScores();
     try {

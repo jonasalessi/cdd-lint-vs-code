@@ -13,6 +13,8 @@
 - The README starts with a quick start and a table of the commands and their shortcuts. The details of the analysis and of the `cdd` binary moved to `docs/how-it-works.md` and `docs/cdd-binary.md`.
 - The managed binary is cdd-lint `v0.6.0`. An installed `v0.5.0` stays valid.
 - At most four files are analyzed at the same time.
+- The score of the functions outside types has a name, `functions outside types · ICP: 5 / 25`, so that it does not read as the score of the function below it.
+- A type declared in another file, such as a Go type with methods in this file, has a score here too: `collector · ICP: 25 / 25 (at limit) · 11 in this file`.
 
 ### Fixed
 

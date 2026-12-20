@@ -1,0 +1,42 @@
+import { describe, expect, it } from "vitest";
+import type { CddOccurrence } from "@app/analysis/report";
+import { documentUnitOf } from "@app/analysis/unitFixtures";
+import { scoreTitleOf } from "./scoreTitle";
+
+function pointsOnLine(line: number, points: number): CddOccurrence {
+  return { item: "loop", path: "a.go", line, col: 1, end_line: line, end_col: 2, count: 1, points };
+}
+
+const collector = documentUnitOf({
+  name: "collector",
+  kind: "struct",
+  total: 25,
+  limit: 25,
+  status: "at_limit",
+  isDeclaredInDocument: false,
+  occurrences: [pointsOnLine(24, 1), pointsOnLine(25, 10)],
+});
+
+describe("scoreTitleOf", () => {
+  it("gives only the score to a type declared in the document", () => {
+    expect(scoreTitleOf(documentUnitOf({ total: 13, limit: 25 }))).toBe("ICP: 13 / 25");
+  });
+
+  it("names the group of the functions outside types", () => {
+    const group = documentUnitOf({ kind: "outside_types", total: 5, limit: 25 });
+
+    expect(scoreTitleOf(group)).toBe("functions outside types · ICP: 5 / 25");
+  });
+
+  it("names a type declared elsewhere and counts its points in the document", () => {
+    expect(scoreTitleOf(collector)).toBe("collector · ICP: 25 / 25 (at limit) · 11 in this file");
+  });
+
+  it("drops the import path from the name of a type declared elsewhere", () => {
+    const name = "example.com/shop.v2/java.collector";
+
+    expect(scoreTitleOf({ ...collector, name, status: "ok" })).toBe(
+      "collector · ICP: 25 / 25 · 11 in this file",
+    );
+  });
+});

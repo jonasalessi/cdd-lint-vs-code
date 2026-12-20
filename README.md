@@ -26,7 +26,7 @@ If the extension finds no `cdd` binary, it shows `CDD binary not found. Install 
 
 ## Features
 
-- **Inline scores.** Each code unit shows its score and its limit, for example `ICP: 12 / 10`. A code unit at its limit shows `ICP: 7 / 7 (at limit)`.
+- **Inline scores.** Each code unit shows its score and its limit, for example `ICP: 12 / 10`. A code unit at its limit shows `ICP: 7 / 7 (at limit)`. In a Go file, a type declared in another file shows its name and its points in this file, for example `collector · ICP: 25 / 25 (at limit) · 11 in this file`.
 - **Score breakdown.** Hover over a score to see which items add the points.
 - **ICP details, line by line.** Click `Show ICP Details`, or press `Ctrl+Alt+D` (`Shift+Cmd+Alt+D` on macOS), to see at the end of each line the points that it adds, for example `+3 ICP · 1 conditional_branch, 2 logical_operator`. Hover over an `if` or a condition to see its points.
 - **Problems panel.** Each code unit over its limit is a warning, or an error when cdd-lint reports it as blocking.

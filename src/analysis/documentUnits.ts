@@ -1,7 +1,9 @@
+import { firstScoredLineOf } from "./firstScoredLine";
 import type { CddFile, CddUnit } from "./report";
 
-// A unit with code in the document. Its occurrences are only those in the document. A unit
-// declared in another file, such as a Go type whose methods are in the document, has no line here.
+// A unit with code in the document. Its occurrences are only those in the document. The line of a
+// unit declared in another file, such as a Go type whose methods are in the document, is the first
+// line of the document that adds a point, or 0 when no line does.
 export type DocumentUnit = CddUnit & { isDeclaredInDocument: boolean };
 
 export function unitsOfDocument(files: readonly CddFile[], relativePath: string): DocumentUnit[] {
@@ -12,9 +14,8 @@ export function unitsOfDocument(files: readonly CddFile[], relativePath: string)
 }
 
 function documentUnitOf(unit: CddUnit, relativePath: string): DocumentUnit {
-  return {
-    ...unit,
-    occurrences: unit.occurrences?.filter((occurrence) => occurrence.path === relativePath),
-    isDeclaredInDocument: unit.files[0] === relativePath,
-  };
+  const occurrences = unit.occurrences?.filter((occurrence) => occurrence.path === relativePath);
+  const isDeclaredInDocument = unit.files[0] === relativePath;
+  const line = isDeclaredInDocument ? unit.line : firstScoredLineOf(occurrences ?? []);
+  return { ...unit, occurrences, isDeclaredInDocument, line };
 }

@@ -89,12 +89,23 @@ const reportRows: ReportRow[] = [
           kind: "struct",
           files: ["order/order.go", "order/order_total.go"],
           isDeclaredInDocument: false,
+          line: 5,
           occurrences: [
             { item: "loop", path: "order/order_total.go", line: 5 },
             { item: "conditional_branch", path: "order/order_total.go", line: 6 },
           ],
         },
       ],
+    },
+  },
+  {
+    row: "functions outside types",
+    fixture: "unit-across-files",
+    relativePath: "order/discount.go",
+    exitCode: 0,
+    outcome: {
+      kind: "measured",
+      units: [{ kind: "outside_types", isDeclaredInDocument: true, line: 3, total: 1 }],
     },
   },
   {
