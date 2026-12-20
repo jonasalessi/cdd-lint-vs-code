@@ -82,3 +82,49 @@ describe("shiftUnits", () => {
     expect(units[1]?.line).toBe(7);
   });
 });
+
+describe("shiftUnits with occurrences", () => {
+  function pointsOnLine(line: number) {
+    return {
+      item: "loop",
+      path: "a.go",
+      line,
+      col: 1,
+      end_line: line,
+      end_col: 2,
+      count: 1,
+      points: 1,
+    };
+  }
+
+  const visiting = documentUnitOf({
+    line: 3,
+    isDeclaredInDocument: false,
+    occurrences: [pointsOnLine(3), pointsOnLine(6)],
+  });
+
+  function occurrenceLinesAfter(unit: DocumentUnit, edited: ContentChange): number[] {
+    const [shifted] = shiftUnits([unit], [edited]);
+    return (shifted?.occurrences ?? []).map((occurrence) => occurrence.line);
+  }
+
+  it("moves the occurrences with the lines that are added above them", () => {
+    expect(occurrenceLinesAfter(visiting, insertion(0, 0, "// note\n"))).toEqual([4, 7]);
+  });
+
+  it("drops an occurrence whose line is removed", () => {
+    expect(occurrenceLinesAfter(visiting, change([5, 0], [6, 0], ""))).toEqual([3]);
+  });
+
+  it("keeps a unit declared elsewhere when the line of its first point is removed", () => {
+    const [shifted] = shiftUnits([visiting], [change([1, 1], [3, 0], "")]);
+
+    expect(shifted).toMatchObject({ line: 4 });
+  });
+
+  it("gives line 0 to a unit declared elsewhere whose points are all removed", () => {
+    const [shifted] = shiftUnits([visiting], [change([1, 1], [8, 0], "")]);
+
+    expect(shifted).toMatchObject({ line: 0, occurrences: [] });
+  });
+});

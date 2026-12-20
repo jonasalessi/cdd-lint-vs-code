@@ -1,6 +1,7 @@
 import type { ContentChange, TextPosition } from "./contentChange";
 import type { DocumentUnit } from "./documentUnits";
-import { shiftedLine } from "./shiftedLine";
+import { firstScoredLineOf } from "./firstScoredLine";
+import { lineAfter, shiftOccurrences } from "./shiftOccurrences";
 
 export function shiftUnits(
   units: readonly DocumentUnit[],
@@ -18,8 +19,14 @@ function comparePositions(first: TextPosition, second: TextPosition): number {
 }
 
 function applyChange(units: DocumentUnit[], change: ContentChange): DocumentUnit[] {
-  return units.flatMap((unit) => {
-    const bufferLine = shiftedLine(unit.line - 1, change);
-    return bufferLine === undefined ? [] : [{ ...unit, line: bufferLine + 1 }];
-  });
+  return units.flatMap((unit) => shiftedUnit(unit, change));
+}
+
+// The line of a unit declared elsewhere follows its points, so it outlives a removed line.
+function shiftedUnit(unit: DocumentUnit, change: ContentChange): DocumentUnit[] {
+  const occurrences = unit.occurrences && shiftOccurrences(unit.occurrences, change);
+  const line = unit.isDeclaredInDocument
+    ? lineAfter(unit.line, change)
+    : firstScoredLineOf(occurrences ?? []);
+  return line === undefined ? [] : [{ ...unit, line, occurrences }];
 }

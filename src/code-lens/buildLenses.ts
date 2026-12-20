@@ -1,38 +1,25 @@
 import { unitsWithLineIn } from "@app/analysis/declaredUnits";
 import type { DocumentRecord } from "@app/analysis/documentRecord";
-import { lensLineOf, type LineTextAt } from "./lensLine";
-import { scoreTitleOf } from "./scoreTitle";
-import { tooltipLinesOf } from "./unitTooltip";
+import type { LineTextAt } from "./goFunctionLine";
+import { lensesOfUnit, type UnitLens } from "./unitLenses";
 
 export type LensSource = {
   record: DocumentRecord | undefined;
+  languageId: string;
   lineCount: number;
   lineTextAt: LineTextAt;
   showCodeLens: boolean;
   areDetailsShown: boolean;
 };
 
-// The two lenses of one code unit: the score, and the toggle of the ICP details.
-export type UnitLens = {
-  // 0-based line of the document.
-  line: number;
-  scoreTitle: string;
-  tooltipLines: string[];
-  toggleTitle: string;
-};
-
 export function buildLenses(source: LensSource): UnitLens[] {
-  const { record, lineCount, lineTextAt, showCodeLens, areDetailsShown } = source;
+  const { record, showCodeLens, areDetailsShown } = source;
   if (record === undefined || !showCodeLens) {
     return [];
   }
   const toggleTitle = areDetailsShown ? "Hide ICP Details" : "Show ICP Details";
-  return unitsWithLineIn(record.units, lineCount)
+  const view = { ...source, isStale: record.isStale, toggleTitle };
+  return unitsWithLineIn(record.units, source.lineCount)
     .filter((unit) => unit.total > 0)
-    .map((unit) => ({
-      line: lensLineOf(unit, lineTextAt),
-      scoreTitle: scoreTitleOf(unit),
-      tooltipLines: tooltipLinesOf(unit, record.isStale),
-      toggleTitle,
-    }));
+    .flatMap((unit) => lensesOfUnit(unit, view));
 }

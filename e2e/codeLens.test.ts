@@ -148,23 +148,36 @@ suite("CodeLens", () => {
     assert.deepEqual(cddDiagnosticsOf(editor.document.uri), []);
   });
 
-  test("a group and a type declared in another file have named scores", async () => {
+  test("each function of a group has its own label, which moves with the text", async () => {
     const points = { item: "loop", path: "methods.go", col: 2, end_col: 3, count: 1, points: 1 };
-    const group = fakeUnit("methods.go (outside types)", 3, { kind: "outside_types" });
+    const onLine = (line: number) => ({ ...points, line, end_line: line });
+    const group = fakeUnit("methods.go (outside types)", 3, {
+      kind: "outside_types",
+      occurrences: [onLine(4), onLine(11)],
+    });
     const order = fakeUnit("Order", 3, {
       kind: "struct",
       files: ["order.go", "methods.go"],
-      occurrences: [{ ...points, line: 9, end_line: 11 }],
+      occurrences: [onLine(19)],
     });
     setFakeResponse({ stdout: reportOf("methods.go", [group, order]) });
+    const labelsFrom = (first: number): ShownScore[] => [
+      { line: first, title: "1 ICP here · functions outside types: 4 / 10" },
+      { line: first + 7, title: "1 ICP here · functions outside types: 4 / 10" },
+      { line: first + 14, title: "1 ICP here · Order: 4 / 10" },
+    ];
 
     const editor = await openWorkspaceFile("with-config", "methods.go");
     await waitForRuns(1);
+    await waitForShownScores(editor.document, labelsFrom(2));
+    const toggles = await toggleLensesOf(editor.document);
+    await insertText(editor, 0, "// added above\n");
 
-    await waitForShownScores(editor.document, [
-      { line: 2, title: "functions outside types · ICP: 4 / 10" },
-      { line: 6, title: "Order · ICP: 4 / 10 · 1 in this file" },
-    ]);
+    await waitForShownScores(editor.document, labelsFrom(3));
+    assert.deepEqual(
+      toggles.map((lens) => lens.range.start.line),
+      [2, 16],
+    );
   });
 
   test("with cdd.showCodeLens false, the provider returns no lenses", async () => {

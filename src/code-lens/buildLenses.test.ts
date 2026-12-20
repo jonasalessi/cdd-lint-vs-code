@@ -2,22 +2,21 @@ import { describe, expect, it } from "vitest";
 import type { DocumentRecord } from "@app/analysis/documentRecord";
 import type { DocumentUnit } from "@app/analysis/documentUnits";
 import { documentUnitOf as unitOf, violationOf } from "@app/analysis/unitFixtures";
-import { buildLenses, type UnitLens } from "./buildLenses";
+import { buildLenses } from "./buildLenses";
+import type { UnitLens } from "./unitLenses";
 
 function recordOf(units: DocumentUnit[], fields: Partial<DocumentRecord> = {}): DocumentRecord {
   return { state: "measured", units, blocked: false, isStale: false, ...fields };
 }
 
-// Line 2 starts a method. The other lines are inside it.
-function lineTextAt(line: number): string {
-  return line === 2 ? "func (c *collector) typeRef() {" : "\tif ok {";
-}
+// The lines do not matter: the unit of these tests has no function labels.
+const document = { languageId: "typescript", lineTextAt: () => "" };
 
 function lensesOf(record: DocumentRecord | undefined, lineCount = 10): UnitLens[] {
   return buildLenses({
     record,
     lineCount,
-    lineTextAt,
+    ...document,
     showCodeLens: true,
     areDetailsShown: false,
   });
@@ -115,15 +114,6 @@ describe("buildLenses", () => {
     ]);
   });
 
-  it("puts the score of a type declared elsewhere above its method, with its name", () => {
-    const unit = unitOf({ name: "collector", line: 5, isDeclaredInDocument: false });
-
-    expect(onlyLensOf(recordOf([unit]))).toMatchObject({
-      line: 2,
-      scoreTitle: "collector · ICP: 4 / 10 · 0 in this file",
-    });
-  });
-
   it("skips a unit declared elsewhere that adds no point in the document", () => {
     const units = [unitOf({ line: 0, isDeclaredInDocument: false }), unitOf()];
 
@@ -161,7 +151,7 @@ describe("buildLenses", () => {
 
   it("gives no lenses when cdd.showCodeLens is false", () => {
     const record = recordOf([unitOf()]);
-    const source = { record, lineCount: 10, lineTextAt, areDetailsShown: false };
+    const source = { record, lineCount: 10, ...document, areDetailsShown: false };
 
     expect(buildLenses({ ...source, showCodeLens: false })).toEqual([]);
     expect(buildLenses({ ...source, showCodeLens: true })).toHaveLength(1);
@@ -169,7 +159,7 @@ describe("buildLenses", () => {
 
   it("names the toggle by the state of the ICP details", () => {
     const record = recordOf([unitOf()]);
-    const source = { record, lineCount: 10, lineTextAt, showCodeLens: true };
+    const source = { record, lineCount: 10, ...document, showCodeLens: true };
 
     expect(buildLenses({ ...source, areDetailsShown: false })[0]?.toggleTitle).toBe(
       "Show ICP Details",
