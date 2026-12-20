@@ -32,7 +32,8 @@ One CodeLens line above each code unit, for example `ICP: 12 / 10 | Show ICP Det
 
 - A code unit at its limit shows `(at limit)` after its score. It passes, so it has no diagnostic.
 - A code unit with an ICP of 0 has no CodeLens.
-- A code unit declared in another file, for example a Go type whose methods are in this file, has its CodeLens in its own file. Its points in this file show in the ICP details and the hover.
+- A code unit declared in another file, for example a Go type whose methods are in this file, also has a CodeLens here: `collector · ICP: 25 / 25 (at limit) · 11 in this file`. It gives the whole score of the unit and the part that is in this file, and it is above the first method here that adds points. The diagnostic of the unit shows only in the file that declares it.
+- The code of a file that belongs to no type, for example the functions of a Go file, is one code unit. Its CodeLens, `functions outside types · ICP: 5 / 25`, is above its first function. The score is the total of all of them, not of that function.
 
 ### Editor: the ICP details
 

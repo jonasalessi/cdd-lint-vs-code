@@ -36,6 +36,7 @@ export class CddCodeLensProvider implements vscode.CodeLensProvider, vscode.Disp
     const lenses = buildLenses({
       record: this.sources.store.get(uri),
       lineCount: document.lineCount,
+      lineTextAt: (line) => document.lineAt(line).text,
       showCodeLens: readShowCodeLensSetting(),
       areDetailsShown: this.sources.visibility.isShown(uri),
     });

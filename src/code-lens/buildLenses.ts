@@ -1,11 +1,13 @@
-import { declaredUnitsOf } from "@app/analysis/declaredUnits";
+import { unitsWithLineIn } from "@app/analysis/declaredUnits";
 import type { DocumentRecord } from "@app/analysis/documentRecord";
-import type { CddUnit } from "@app/analysis/report";
+import { lensLineOf, type LineTextAt } from "./lensLine";
+import { scoreTitleOf } from "./scoreTitle";
 import { tooltipLinesOf } from "./unitTooltip";
 
 export type LensSource = {
   record: DocumentRecord | undefined;
   lineCount: number;
+  lineTextAt: LineTextAt;
   showCodeLens: boolean;
   areDetailsShown: boolean;
 };
@@ -20,23 +22,17 @@ export type UnitLens = {
 };
 
 export function buildLenses(source: LensSource): UnitLens[] {
-  const { record, lineCount, showCodeLens, areDetailsShown } = source;
+  const { record, lineCount, lineTextAt, showCodeLens, areDetailsShown } = source;
   if (record === undefined || !showCodeLens) {
     return [];
   }
   const toggleTitle = areDetailsShown ? "Hide ICP Details" : "Show ICP Details";
-  return declaredUnitsOf(record.units, lineCount)
+  return unitsWithLineIn(record.units, lineCount)
     .filter((unit) => unit.total > 0)
     .map((unit) => ({
-      line: unit.line - 1,
+      line: lensLineOf(unit, lineTextAt),
       scoreTitle: scoreTitleOf(unit),
       tooltipLines: tooltipLinesOf(unit, record.isStale),
       toggleTitle,
     }));
-}
-
-// A unit at its limit passes, so its marker is in the title and not a diagnostic.
-function scoreTitleOf(unit: CddUnit): string {
-  const score = `ICP: ${String(unit.total)} / ${String(unit.limit)}`;
-  return unit.status === "at_limit" ? `${score} (at limit)` : score;
 }

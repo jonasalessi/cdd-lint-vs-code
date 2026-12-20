@@ -9,7 +9,8 @@ export type ShownScore = {
 
 export const toggleCommand = "cdd.toggleIcpDetails";
 
-const scorePrefix = "ICP: ";
+// A score can name its unit before the label.
+const scoreLabel = "ICP: ";
 
 // Asks the CodeLens providers for the lenses of the document. Other extensions can add lenses.
 async function codeLensesOf(document: vscode.TextDocument): Promise<vscode.CodeLens[]> {
@@ -21,7 +22,7 @@ async function codeLensesOf(document: vscode.TextDocument): Promise<vscode.CodeL
 
 export async function scoreLensesOf(document: vscode.TextDocument): Promise<vscode.CodeLens[]> {
   const lenses = await codeLensesOf(document);
-  return lenses.filter((lens) => lens.command?.title.startsWith(scorePrefix));
+  return lenses.filter((lens) => lens.command?.title.includes(scoreLabel));
 }
 
 export async function toggleLensesOf(document: vscode.TextDocument): Promise<vscode.CodeLens[]> {

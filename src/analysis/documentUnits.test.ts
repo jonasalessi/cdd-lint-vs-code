@@ -65,7 +65,30 @@ describe("unitsOfDocument", () => {
   it("keeps the whole unit score, also from the other files", () => {
     const [collector] = unitsOfDocument(files, methodsPath);
 
-    expect(collector).toMatchObject({ total: 2, limit: 7, status: "ok", line: 10 });
+    expect(collector).toMatchObject({ total: 2, limit: 7, status: "ok" });
+  });
+
+  it("keeps the declaration line of a unit declared in the document", () => {
+    const [collector] = unitsOfDocument(files, typePath);
+
+    expect(collector?.line).toBe(10);
+  });
+
+  it("gives a unit declared elsewhere the first line that adds a point in the document", () => {
+    const occurrences = [
+      occurrenceIn(typePath, 2),
+      { ...occurrenceIn(methodsPath, 20), points: 0 },
+      occurrenceIn(methodsPath, 41),
+      occurrenceIn(methodsPath, 30),
+    ];
+    const unit = unitOf("collector", { files: [typePath, methodsPath], occurrences });
+
+    const [collector] = unitsOfDocument(
+      [{ path: typePath, language: "go", units: [unit] }],
+      methodsPath,
+    );
+
+    expect(collector?.line).toBe(30);
   });
 
   it("leaves the occurrences absent when the run has no --explain", () => {
