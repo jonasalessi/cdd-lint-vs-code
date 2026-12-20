@@ -41,6 +41,20 @@ describe("scoreTitleOf", () => {
   });
 });
 
+describe("a unit over its limit", () => {
+  const over = { ...collector, total: 27, status: "violation" as const };
+
+  it("has a warning on the label of its type", () => {
+    expect(scoreTitleOf(over)).toBe(
+      "$(warning) collector · ICP: 27 / 25 (over by 2) · 11 in this file",
+    );
+  });
+
+  it("has a warning on the label of each of its functions", () => {
+    expect(shareTitleOf(over, 5)).toBe("$(warning) 5 ICP here · collector: 27 / 25 (over by 2)");
+  });
+});
+
 describe("shareTitleOf", () => {
   it("gives the points of the function before the score of its type", () => {
     expect(shareTitleOf(collector, 4)).toBe("4 ICP here · collector: 25 / 25 (at limit)");
