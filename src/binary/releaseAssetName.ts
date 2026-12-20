@@ -17,7 +17,7 @@ const publishedTargets: Readonly<Record<string, string>> = {
 const firstMinorWithoutPrefix = 3;
 
 // The name of the archive that a cdd-lint release publishes for a host, for example
-// cdd_0.4.0_linux_amd64.tar.gz. Undefined when the release has no archive for the host.
+// cdd_<version>_linux_amd64.tar.gz. Undefined when the release has no archive for the host.
 export function releaseAssetName(version: string, host: ReleaseHost): string | undefined {
   const target = publishedTargets[`${host.platform}-${host.arch}`];
   if (target === undefined) {
