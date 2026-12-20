@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { goFunctionLineOf } from "./goFunctionLine";
+import { goFunctionLinesOf } from "./goFunctionLine";
 
 const lines = [
   "package kotlin",
@@ -20,10 +20,10 @@ const lines = [
 ];
 
 function functionLineOf(line: number): number | undefined {
-  return goFunctionLineOf(line, (candidate) => lines[candidate] ?? "");
+  return goFunctionLinesOf((candidate) => lines[candidate] ?? "")(line);
 }
 
-describe("goFunctionLineOf", () => {
+describe("goFunctionLinesOf", () => {
   it("is the line of the function itself", () => {
     expect(functionLineOf(4)).toBe(4);
   });
@@ -40,5 +40,35 @@ describe("goFunctionLineOf", () => {
 
   it("is undefined when no declaration is above the line", () => {
     expect(functionLineOf(0)).toBeUndefined();
+  });
+});
+
+describe("the reading of the document", () => {
+  const bigFunction = ["func generated() {", ...Array.from({ length: 50_000 }, () => "\tif ok {")];
+
+  function countedLookup() {
+    const reads = { count: 0 };
+    const functionLineAt = goFunctionLinesOf((line) => {
+      reads.count += 1;
+      return bigFunction[line] ?? "";
+    });
+    return { reads, functionLineAt };
+  }
+
+  it("reads each line once, whatever the order of the lines that are asked", () => {
+    const { reads, functionLineAt } = countedLookup();
+
+    expect([functionLineAt(40_000), functionLineAt(100), functionLineAt(39_999)]).toEqual([
+      0, 0, 0,
+    ]);
+    expect(reads.count).toBe(40_001);
+  });
+
+  it("does not read a line below the highest line that is asked", () => {
+    const { reads, functionLineAt } = countedLookup();
+
+    functionLineAt(10);
+
+    expect(reads.count).toBe(11);
   });
 });

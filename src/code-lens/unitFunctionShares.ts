@@ -1,11 +1,11 @@
 import type { DocumentUnit } from "@app/analysis/documentUnits";
 import { functionSharesOf, type FunctionShare } from "./functionShares";
-import type { LineTextAt } from "./goFunctionLine";
+import type { FunctionLineAt } from "./goFunctionLine";
 
 export type DocumentText = {
   languageId: string;
   lineCount: number;
-  lineTextAt: LineTextAt;
+  functionLineAt: FunctionLineAt;
 };
 
 // Only the functions of Go are found, by the way that gofmt writes them.
@@ -15,5 +15,5 @@ export function unitFunctionSharesOf(unit: DocumentUnit, text: DocumentText): Fu
   }
   const occurrences = unit.occurrences ?? [];
   const inDocument = occurrences.filter(({ line }) => line <= text.lineCount);
-  return functionSharesOf(inDocument, text.lineTextAt);
+  return functionSharesOf(inDocument, text.functionLineAt);
 }

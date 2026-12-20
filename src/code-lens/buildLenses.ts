@@ -1,7 +1,7 @@
 import { unitsWithLineIn } from "@app/analysis/declaredUnits";
 import type { DocumentRecord } from "@app/analysis/documentRecord";
-import type { LineTextAt } from "./goFunctionLine";
-import { lensesOfUnit, type UnitLens } from "./unitLenses";
+import { goFunctionLinesOf, type LineTextAt } from "./goFunctionLine";
+import { lensesOfUnit, type DocumentView, type UnitLens } from "./unitLenses";
 
 export type LensSource = {
   record: DocumentRecord | undefined;
@@ -13,13 +13,23 @@ export type LensSource = {
 };
 
 export function buildLenses(source: LensSource): UnitLens[] {
-  const { record, showCodeLens, areDetailsShown } = source;
+  const { record, showCodeLens } = source;
   if (record === undefined || !showCodeLens) {
     return [];
   }
-  const toggleTitle = areDetailsShown ? "Hide ICP Details" : "Show ICP Details";
-  const view = { ...source, isStale: record.isStale, toggleTitle };
+  const view = viewOf(source, record);
   return unitsWithLineIn(record.units, source.lineCount)
     .filter((unit) => unit.total > 0)
     .flatMap((unit) => lensesOfUnit(unit, view));
+}
+
+// The lookup of the functions is made once, so that every unit of the document shares it.
+function viewOf(source: LensSource, record: DocumentRecord): DocumentView {
+  return {
+    languageId: source.languageId,
+    lineCount: source.lineCount,
+    functionLineAt: goFunctionLinesOf(source.lineTextAt),
+    isStale: record.isStale,
+    toggleTitle: source.areDetailsShown ? "Hide ICP Details" : "Show ICP Details",
+  };
 }

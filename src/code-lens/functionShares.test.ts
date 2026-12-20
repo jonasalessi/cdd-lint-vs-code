@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CddOccurrence } from "@app/analysis/report";
 import { functionSharesOf } from "./functionShares";
+import { goFunctionLinesOf } from "./goFunctionLine";
 
 const lines = ["var ok = a && b", "func first() {", "\tif a {", "}", "func second() {", "\tif b {"];
 
@@ -9,7 +10,10 @@ function pointsOnLine(line: number, points = 1): CddOccurrence {
 }
 
 function sharesOf(...occurrences: CddOccurrence[]) {
-  return functionSharesOf(occurrences, (line) => lines[line] ?? "");
+  return functionSharesOf(
+    occurrences,
+    goFunctionLinesOf((line) => lines[line] ?? ""),
+  );
 }
 
 describe("functionSharesOf", () => {
@@ -28,5 +32,18 @@ describe("functionSharesOf", () => {
 
   it("leaves out the points outside the functions", () => {
     expect(sharesOf(pointsOnLine(1))).toEqual([]);
+  });
+
+  it("reads each line once for a function that has a score on each of its many lines", () => {
+    const lineCount = 20_000;
+    const reads = { count: 0 };
+    const functionLineAt = goFunctionLinesOf((line) => {
+      reads.count += 1;
+      return line === 0 ? "func generated() {" : "\tif ok {";
+    });
+    const occurrences = Array.from({ length: lineCount }, (_, index) => pointsOnLine(index + 1));
+
+    expect(functionSharesOf(occurrences, functionLineAt)).toEqual([{ line: 0, points: lineCount }]);
+    expect(reads.count).toBe(lineCount);
   });
 });
