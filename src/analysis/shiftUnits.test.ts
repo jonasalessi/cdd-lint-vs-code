@@ -127,4 +127,35 @@ describe("shiftUnits with occurrences", () => {
 
     expect(shifted).toMatchObject({ line: 0, occurrences: [] });
   });
+
+  it.each(["outside_types", "methods"])(
+    "moves a unit of kind %s to its first scored line when its line is removed",
+    (kind) => {
+      const group = { ...visiting, kind, isDeclaredInDocument: true };
+
+      const shifted = shiftUnits([group], [change([2, 0], [4, 0], "")]);
+
+      expect(shifted).toEqual([
+        { ...group, line: 4, occurrences: [{ ...pointsOnLine(6), line: 4 }] },
+      ]);
+    },
+  );
+
+  it("keeps the unit of a whole file on line 1 when line 1 is removed", () => {
+    const file = { ...visiting, kind: "file", isDeclaredInDocument: true, line: 1 };
+
+    const [shifted] = shiftUnits([file], [change([0, 0], [1, 0], "")]);
+
+    expect(shifted).toMatchObject({ kind: "file", line: 1 });
+    expect(occurrenceLinesAfter(file, change([0, 0], [1, 0], ""))).toEqual([2, 5]);
+  });
+
+  it.each(["outside_types", "methods", "file"])(
+    "removes a unit of kind %s when its line and all its points are removed",
+    (kind) => {
+      const unit = { ...visiting, kind, isDeclaredInDocument: true };
+
+      expect(shiftUnits([unit], [change([1, 1], [8, 0], "")])).toEqual([]);
+    },
+  );
 });

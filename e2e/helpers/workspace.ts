@@ -71,6 +71,14 @@ export async function insertText(editor: vscode.TextEditor, line: number, text: 
   }
 }
 
+// Deletes the 0-based lines from `first` up to `end`, which stays.
+export async function deleteLines(editor: vscode.TextEditor, first: number, end: number) {
+  const isApplied = await editor.edit((edit) => edit.delete(new vscode.Range(first, 0, end, 0)));
+  if (!isApplied) {
+    throw new Error("The edit was not applied");
+  }
+}
+
 // Reverts a dirty document first, because VS Code asks before it closes a dirty editor.
 export async function closeActiveEditor(): Promise<void> {
   if (vscode.window.activeTextEditor?.document.isDirty === true) {

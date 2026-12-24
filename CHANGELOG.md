@@ -5,6 +5,7 @@
 ### Fixed
 
 - In a Go file, the first method of a type whose declaring file is excluded or generated no longer shows two scores on the same line (#23).
+- The scores of the functions outside types, of the methods of a Go type that `cdd` does not measure, and of a file that is one code unit stay when you delete the first function or the first line and do not save (#22).
 
 ## 0.4.0 (2026-12-22)
 
