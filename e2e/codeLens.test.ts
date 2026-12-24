@@ -25,6 +25,7 @@ import {
   activateExtension,
   closeActiveEditor,
   closeAllEditors,
+  deleteLines,
   insertText,
   openWorkspaceFile,
   rememberFile,
@@ -49,6 +50,29 @@ const sampleScores: ShownScore[] = [
   { line: 0, title: "ICP: 4 / 10" },
   { line: 6, title: "$(warning) ICP: 16 / 10 (over by 6)" },
 ];
+
+const pointsInMethods = {
+  item: "loop",
+  path: "methods.go",
+  col: 2,
+  end_col: 3,
+  count: 1,
+  points: 1,
+};
+const pointsOnLine = (line: number) => ({ ...pointsInMethods, line, end_line: line });
+
+// The two functions of with-config/methods.go are one unit, and its method belongs to another.
+const methodsReport = reportOf("methods.go", [
+  fakeUnit("methods.go (outside types)", 3, {
+    kind: "outside_types",
+    occurrences: [pointsOnLine(4), pointsOnLine(11)],
+  }),
+  fakeUnit("Order", 3, {
+    kind: "struct",
+    files: ["order.go", "methods.go"],
+    occurrences: [pointsOnLine(19)],
+  }),
+]);
 
 // Opens with-config/sample.ts and waits for the scores of the response that `setup` sets.
 async function openSampleWithScores(): Promise<vscode.TextEditor> {
@@ -151,18 +175,7 @@ suite("CodeLens", () => {
   });
 
   test("each function of a group has its own label, which moves with the text", async () => {
-    const points = { item: "loop", path: "methods.go", col: 2, end_col: 3, count: 1, points: 1 };
-    const onLine = (line: number) => ({ ...points, line, end_line: line });
-    const group = fakeUnit("methods.go (outside types)", 3, {
-      kind: "outside_types",
-      occurrences: [onLine(4), onLine(11)],
-    });
-    const order = fakeUnit("Order", 3, {
-      kind: "struct",
-      files: ["order.go", "methods.go"],
-      occurrences: [onLine(19)],
-    });
-    setFakeResponse({ stdout: reportOf("methods.go", [group, order]) });
+    setFakeResponse({ stdout: methodsReport });
     const labelsFrom = (first: number): ShownScore[] => [
       { line: first, title: "1 ICP here · functions outside types: 4 / 10" },
       { line: first + 7, title: "1 ICP here · functions outside types: 4 / 10" },
@@ -180,6 +193,26 @@ suite("CodeLens", () => {
       toggles.map((lens) => lens.range.start.line),
       [2, 16],
     );
+  });
+
+  test("after the first function of a group is deleted, the label of the second stays", async () => {
+    setFakeResponse({ stdout: methodsReport });
+    const groupLabel = "1 ICP here · functions outside types: 4 / 10";
+    const orderLabel = "1 ICP here · Order: 4 / 10";
+    const editor = await openWorkspaceFile("with-config", "methods.go");
+    await waitForRuns(1);
+    await waitForShownScores(editor.document, [
+      { line: 2, title: groupLabel },
+      { line: 9, title: groupLabel },
+      { line: 16, title: orderLabel },
+    ]);
+
+    await deleteLines(editor, 2, 9);
+
+    await waitForShownScores(editor.document, [
+      { line: 2, title: groupLabel },
+      { line: 9, title: orderLabel },
+    ]);
   });
 
   test("with cdd.showCodeLens false, the provider returns no lenses", async () => {

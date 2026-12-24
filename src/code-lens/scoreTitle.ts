@@ -1,16 +1,7 @@
 import type { DocumentUnit } from "@app/analysis/documentUnits";
 import type { CddUnit } from "@app/analysis/report";
+import { fileKind, outsideTypesKind, undeclaredKinds } from "@app/analysis/unitKinds";
 import { markedTitleOf, ratioOf } from "./limitMarks";
-
-// The kind of the one unit that holds the code of a file that belongs to no type.
-const outsideTypesKind = "outside_types";
-
-// The kinds of the units that no measured file declares. `methods` holds the methods of a Go type
-// whose declaring file cdd does not measure, such as an excluded or a generated one.
-export const undeclaredKinds: readonly string[] = [outsideTypesKind, "methods"];
-
-// The kind of a unit that is a whole file, as `units: go: file` asks.
-const fileKind = "file";
 
 // The score of a group, or of a type declared elsewhere, is not above its name, so the title names it.
 export function scoreTitleOf(unit: DocumentUnit): string {

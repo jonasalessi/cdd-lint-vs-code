@@ -1,5 +1,6 @@
 import type { DocumentUnit } from "@app/analysis/documentUnits";
-import { scoreTitleOf, shareTitleOf, undeclaredKinds } from "./scoreTitle";
+import { undeclaredKinds } from "@app/analysis/unitKinds";
+import { scoreTitleOf, shareTitleOf } from "./scoreTitle";
 import { unitFunctionSharesOf, type DocumentText } from "./unitFunctionShares";
 import { tooltipLinesOf } from "./unitTooltip";
 
