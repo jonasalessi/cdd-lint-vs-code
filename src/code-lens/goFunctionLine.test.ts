@@ -43,6 +43,60 @@ describe("goFunctionLinesOf", () => {
   });
 });
 
+describe("a line that starts inside a raw string or a block comment", () => {
+  // The function line of each line of a document.
+  function functionLinesOf(document: string[]) {
+    return document.map((_, line) => goFunctionLinesOf((next) => document[next] ?? "")(line));
+  }
+
+  it.each([
+    ["type", "a raw string", "\ttext := `", "`"],
+    ["func", "a raw string", "\ttext := `", "`"],
+    ["type", "a block comment", "\t/*", "*/"],
+    ["func", "a block comment", "\t/*", "*/"],
+  ])("does not read %s in %s as a declaration", (keyword, _place, open, close) => {
+    const document = ["func first() {", open, `${keyword} Query {`, close, "\tif ok {", "}"];
+
+    expect(functionLinesOf(document)).toEqual([0, 0, 0, 0, 0, 0]);
+  });
+
+  it.each([
+    ["a raw string", "var text = `", "func inner() {`"],
+    ["a block comment", "/*", "func inner() { */"],
+  ])("reads the declaration below the end of %s", (_place, open, lastLine) => {
+    const document = [open, lastLine, "func next() {", "\tif ok {"];
+
+    expect(functionLinesOf(document)).toEqual([undefined, undefined, 2, 2]);
+  });
+
+  it.each([
+    ["a backtick in a line comment", "\t// the ` character"],
+    ["a block comment mark in a line comment", "\t// see api/*"],
+    ["a backtick in a string", '\tmark := "`"'],
+    ["a backtick after an escaped quote", '\tmark := "\\"`"'],
+    ["a block comment mark in a string", '\tglob := "api/*"'],
+    ["a backtick in a rune", "\tmark := '`'"],
+    ["a backtick after an escaped quote in a rune", "\tmarks := []rune{'\\'', '`'}"],
+    ["a string that is not closed", '\tmark := "`'],
+    ["a raw string closed on its line", "\tmark := `/*`"],
+    ["a block comment closed on its line", "\t/* the ` character */"],
+  ])("reads the declaration below %s", (_text, line) => {
+    expect(functionLinesOf(["func first() {", line, "}", "func next() {"])).toEqual([0, 0, 0, 3]);
+  });
+
+  it("reads a raw string that opens after another one closes on the same line", () => {
+    const document = [
+      "func first() {",
+      "\ttext := `a` + `",
+      "type Query {",
+      "` // `",
+      "func b() {",
+    ];
+
+    expect(functionLinesOf(document)).toEqual([0, 0, 0, 0, 4]);
+  });
+});
+
 describe("the reading of the document", () => {
   const bigFunction = ["func generated() {", ...Array.from({ length: 50_000 }, () => "\tif ok {")];
 
@@ -70,5 +124,17 @@ describe("the reading of the document", () => {
     functionLineAt(10);
 
     expect(reads.count).toBe(11);
+  });
+
+  it.each([
+    ["a string", `"${"a".repeat(5_000_000)}`],
+    ["escapes", `"${"\\a".repeat(5_000_000)}`],
+    ["escaped quotes", '"\\'.repeat(2_000_000)],
+    ["marks in a raw string", `\`${"/*".repeat(2_000_000)}\``],
+    ["block comments", "/**/".repeat(500_000)],
+  ])("reads a line with millions of characters of %s", (_text, longLine) => {
+    const document = ["func first() {", longLine, "func next() {"];
+
+    expect(goFunctionLinesOf((line) => document[line] ?? "")(2)).toBe(2);
   });
 });
