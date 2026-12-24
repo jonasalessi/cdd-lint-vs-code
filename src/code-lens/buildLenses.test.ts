@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { DocumentRecord } from "@app/analysis/documentRecord";
 import type { DocumentUnit } from "@app/analysis/documentUnits";
+import type { CddOccurrence } from "@app/analysis/report";
 import { documentUnitOf as unitOf, violationOf } from "@app/analysis/unitFixtures";
 import { buildLenses } from "./buildLenses";
 import type { UnitLens } from "./unitLenses";
@@ -26,6 +27,19 @@ function onlyLensOf(record: DocumentRecord): UnitLens {
   const lenses = lensesOf(record);
   expect(lenses).toHaveLength(1);
   return lenses[0] as UnitLens;
+}
+
+function pointOnLine(line: number): CddOccurrence {
+  return {
+    item: "conditional_branch",
+    path: "a.go",
+    line,
+    col: 1,
+    end_line: line,
+    end_col: 2,
+    count: 1,
+    points: 1,
+  };
 }
 
 describe("buildLenses", () => {
@@ -174,16 +188,6 @@ describe("buildLenses", () => {
   it("reads each line of a Go document once for all of its units", () => {
     const lines = ["func a() {", "\tif ok {", "}", "func b() {", "\tif ok {", "}"];
     const reads = { count: 0 };
-    const pointOnLine = (line: number) => ({
-      item: "conditional_branch",
-      path: "a.go",
-      line,
-      col: 1,
-      end_line: line,
-      end_col: 2,
-      count: 1,
-      points: 1,
-    });
     const units = [
       unitOf({ line: 1, name: "a", total: 1, occurrences: [pointOnLine(2)] }),
       unitOf({ line: 4, name: "b", total: 1, occurrences: [pointOnLine(5)] }),
@@ -202,5 +206,47 @@ describe("buildLenses", () => {
     });
 
     expect(reads.count).toBe(5);
+  });
+
+  it("labels the Go functions around the raw strings that hold declarations", () => {
+    const lines = [
+      "package order",
+      "",
+      "func first(ok bool) string {",
+      "\ttext := `",
+      "type Query {",
+      "`",
+      "\tif ok {",
+      "\t\treturn text",
+      "\t}",
+      '\treturn ""',
+      "}",
+      "",
+      "func second(ok bool) string {",
+      "\ttext := `",
+      "func inner() {",
+      "`",
+      "\tif ok {",
+      "\t\treturn text",
+      "\t}",
+      '\treturn ""',
+      "}",
+    ];
+    const occurrences = [pointOnLine(7), pointOnLine(17)];
+    const unit = unitOf({ kind: "outside_types", line: 3, total: 2, limit: 7, occurrences });
+
+    const lenses = buildLenses({
+      record: recordOf([unit]),
+      languageId: "go",
+      lineCount: lines.length,
+      lineTextAt: (line) => lines[line] ?? "",
+      showCodeLens: true,
+      areDetailsShown: false,
+    });
+
+    expect(lenses.map(({ line, scoreTitle }) => [line, scoreTitle])).toEqual([
+      [2, "1 ICP here · functions outside types: 2 / 7"],
+      [12, "1 ICP here · functions outside types: 2 / 7"],
+    ]);
   });
 });

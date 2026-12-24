@@ -1,3 +1,5 @@
+import { openMarkAfter, type OpenMark } from "./goOpenText";
+
 export type LineTextAt = (line: number) => string;
 
 // The 0-based line of the function that holds a 0-based line. undefined means that the nearest
@@ -11,10 +13,14 @@ const declarationStart = /^(func|type|var|const)\b/;
 // cost does not grow with the length of the functions or with the number of units that ask.
 export function goFunctionLinesOf(lineTextAt: LineTextAt): FunctionLineAt {
   const functionLines: (number | undefined)[] = [];
+  let open: OpenMark = "";
   return (line) => {
     for (let next = functionLines.length; next <= line; next += 1) {
       const previous = functionLines[functionLines.length - 1];
-      functionLines.push(functionLineOf(next, previous, lineTextAt));
+      const text = lineTextAt(next);
+      // A line that starts inside a raw string or a block comment declares nothing.
+      functionLines.push(open === "" ? functionLineOf(next, previous, text) : previous);
+      open = openMarkAfter(text, open);
     }
     return functionLines[line];
   };
@@ -24,9 +30,9 @@ export function goFunctionLinesOf(lineTextAt: LineTextAt): FunctionLineAt {
 function functionLineOf(
   line: number,
   previous: number | undefined,
-  lineTextAt: LineTextAt,
+  text: string,
 ): number | undefined {
-  const declaration = declarationStart.exec(lineTextAt(line));
+  const declaration = declarationStart.exec(text);
   if (declaration === null) {
     return previous;
   }
