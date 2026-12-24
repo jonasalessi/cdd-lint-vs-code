@@ -99,6 +99,26 @@ const reportRows: ReportRow[] = [
     },
   },
   {
+    row: "methods of a type that no measured file declares",
+    fixture: "type-not-measured",
+    relativePath: "order/order_total.go",
+    exitCode: 0,
+    outcome: {
+      kind: "measured",
+      blocked: false,
+      units: [
+        {
+          name: "Order",
+          kind: "methods",
+          files: ["order/order_total.go"],
+          isDeclaredInDocument: true,
+          line: 3,
+          total: 2,
+        },
+      ],
+    },
+  },
+  {
     row: "functions outside types",
     fixture: "unit-across-files",
     relativePath: "order/discount.go",

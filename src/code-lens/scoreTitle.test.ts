@@ -28,6 +28,12 @@ describe("scoreTitleOf", () => {
     expect(scoreTitleOf(group)).toBe("functions outside types · ICP: 5 / 25");
   });
 
+  it("names the type of methods that no measured file declares", () => {
+    const methods = documentUnitOf({ name: "example.com/shop.Order", kind: "methods", limit: 7 });
+
+    expect(scoreTitleOf(methods)).toBe("Order · ICP: 4 / 7");
+  });
+
   it("names a type declared elsewhere and counts its points in the document", () => {
     expect(scoreTitleOf(collector)).toBe("collector · ICP: 25 / 25 (at limit) · 11 in this file");
   });

@@ -34,6 +34,7 @@ One CodeLens line above each code unit, for example `ICP: 4 / 10 | Show ICP Deta
 - A code unit over its limit shows a warning icon and the excess, `⚠ ICP: 12 / 10 (over by 2)`, on each of its CodeLenses, in every language.
 - A code unit with an ICP of 0 has no CodeLens.
 - A code unit declared in another file, for example a Go type whose methods are in this file, has no declaration here. In a Go file, each of its methods that adds points has a CodeLens, `4 ICP here · collector: 25 / 25 (at limit)`: the points of the method, then the score of the whole unit. The diagnostic of the unit shows only in the file that declares it.
+- A Go type can be declared in a file that cdd does not measure, for example an excluded or a generated file. Only its methods that add points have a CodeLens, `1 ICP here · Order: 2 / 7`, and the diagnostic of the unit is on the first method of the type. When that method is in a file whose methods add no points, it has the CodeLens `Order · ICP: 2 / 7`.
 - The code of a Go file that belongs to no type, its functions, is one code unit. Each function that adds points has a CodeLens, `2 ICP here · functions outside types: 5 / 25`. In a file of another language, this unit has one CodeLens, `functions outside types · ICP: 5 / 25`.
 - A Go type declared in this file keeps its CodeLens, and its methods that add points have one too.
 - `Show ICP Details` is on the first CodeLens of a unit. A type that several functions name counts once, on the first of them, so the points of a function are not always what its removal saves.

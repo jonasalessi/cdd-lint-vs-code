@@ -1,5 +1,5 @@
 import type { DocumentUnit } from "@app/analysis/documentUnits";
-import { outsideTypesKind, scoreTitleOf, shareTitleOf } from "./scoreTitle";
+import { scoreTitleOf, shareTitleOf, undeclaredKinds } from "./scoreTitle";
 import { unitFunctionSharesOf, type DocumentText } from "./unitFunctionShares";
 import { tooltipLinesOf } from "./unitTooltip";
 
@@ -34,5 +34,5 @@ export function lensesOfUnit(unit: DocumentUnit, view: DocumentView): UnitLens[]
 }
 
 function isGroup(unit: DocumentUnit): boolean {
-  return !unit.isDeclaredInDocument || unit.kind === outsideTypesKind;
+  return !unit.isDeclaredInDocument || undeclaredKinds.includes(unit.kind);
 }
