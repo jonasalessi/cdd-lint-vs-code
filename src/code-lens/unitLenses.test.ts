@@ -55,6 +55,14 @@ const elsewhere = documentUnitOf({
   occurrences: [pointsOnLine(8), pointsOnLine(9)],
 });
 
+const typeNotMeasured = documentUnitOf({
+  name: "example.com/shop.Order",
+  kind: "methods",
+  line: 3,
+  total: 2,
+  occurrences: [pointsOnLine(4), pointsOnLine(8)],
+});
+
 function labelsOf(unit: DocumentUnit, fields: Partial<DocumentView> = {}) {
   return lensesOfUnit(unit, { ...view, ...fields }).map(
     ({ line, scoreTitle, toggleTitle }: UnitLens) => [line, scoreTitle, toggleTitle],
@@ -71,6 +79,19 @@ describe("lensesOfUnit", () => {
 
   it("gives each method of a type declared elsewhere a label with its own points", () => {
     expect(labelsOf(elsewhere)).toEqual([[6, "2 ICP here · Order: 9 / 10", "Show ICP Details"]]);
+  });
+
+  it("gives only the methods a label when no measured file declares their type", () => {
+    expect(labelsOf(typeNotMeasured)).toEqual([
+      [2, "1 ICP here · Order: 2 / 10", "Show ICP Details"],
+      [6, "1 ICP here · Order: 2 / 10", undefined],
+    ]);
+  });
+
+  it("names the type that no measured file declares when no method here holds its points", () => {
+    expect(labelsOf({ ...typeNotMeasured, occurrences: [] })).toEqual([
+      [2, "Order · ICP: 2 / 10", "Show ICP Details"],
+    ]);
   });
 
   it("keeps the score of a type declared in the document, and repeats it on its methods", () => {

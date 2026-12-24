@@ -48,6 +48,12 @@ describe("buildDiagnostics", () => {
     expect(diagnosticsOf(recordOf([elsewhere]))).toEqual([]);
   });
 
+  it("keeps the diagnostic of the methods of a type that no measured file declares", () => {
+    const methods = unitOf({ kind: "methods", line: 2 });
+
+    expect(onlyDiagnosticOf(recordOf([methods])).line).toBe(1);
+  });
+
   it("formats the message with the kind, the name, the score and the excess", () => {
     const unit = unitOf({ kind: "func", name: "isPaid", total: 16, limit: 10 });
 

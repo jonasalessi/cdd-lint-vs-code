@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1 (not released)
+
+### Fixed
+
+- In a Go file, the first method of a type whose declaring file is excluded or generated no longer shows two scores on the same line (#23).
+
 ## 0.4.0 (2026-12-22)
 
 ### Added
