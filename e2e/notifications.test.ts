@@ -123,7 +123,8 @@ suite("notifications", () => {
   test("a configuration error shows one error, and a change of that file shows it again", async () => {
     const configPath = workspacePath("with-config", "cdd.config.yaml");
     const restoreConfig = rememberFile(configPath);
-    setFakeResponse({ stderr: "cdd: config: cdd.config.yaml: yaml: line 1\n", exitCode: 1 });
+    const error = { code: "E1002", message: "cdd.config.yaml: yaml: line 1" };
+    setFakeResponse({ stdout: JSON.stringify({ error }), exitCode: 1 });
     const editor = await openWorkspaceFile("with-config", "sample.ts");
     try {
       await waitForRecord(editor.document, { state: "error", isStale: false });
