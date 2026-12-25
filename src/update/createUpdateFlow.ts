@@ -3,6 +3,7 @@ import { homedir } from "node:os";
 // No "node:" prefix: VS Code applies its proxy settings to the module that this name loads.
 import { get as httpsGet } from "https";
 import * as vscode from "vscode";
+import { readBinaryPathSetting } from "@app/binary/binaryPathSetting";
 import type { BinaryResolver } from "@app/binary/BinaryResolver";
 import { binaryPathOf } from "./binaryPathOf";
 import type { UpdateFlow, UpdateMode } from "./updateTypes";
@@ -27,6 +28,7 @@ export function createUpdateFlow({ context, binaryResolver, logger }: UpdateModu
     state: context.globalState,
     now: Date.now,
     resolveBinaryPath: async () => binaryPathOf(await binaryResolver.resolve()),
+    getBinaryPathSetting: readBinaryPathSetting,
     ask: (message, actions) => vscode.window.showInformationMessage(message, ...actions),
     onUpdated: () => binaryResolver.clearCache("installation-completed"),
     showInformation: (message) => void vscode.window.showInformationMessage(message),

@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -14,8 +14,13 @@ describe("removeOldVersions", () => {
 
   afterEach(() => rm(storageDir, { recursive: true, force: true }));
 
-  function removeAtStart(): Promise<void> {
-    return removeOldVersions({ storageDir, platform: "linux", execFile: existingBinaryIsValid });
+  function removeAtStart(configuredPath = ""): Promise<void> {
+    return removeOldVersions({
+      storageDir,
+      platform: "linux",
+      execFile: existingBinaryIsValid,
+      configuredPath,
+    });
   }
 
   it("requirement 9: deletes the folders older than the newest valid binary at the next start", async () => {
@@ -35,6 +40,41 @@ describe("removeOldVersions", () => {
       "staging-1/": "",
       "staging-1/v0.4.2/": "",
       "staging-1/v0.4.2/cdd": "another window",
+    });
+  });
+
+  describe("requirement 10: with an old version in cdd.binaryPath", () => {
+    let configuredPath: string;
+
+    beforeEach(async () => {
+      configuredPath = join(storageDir, "bin", "v0.5.0", "cdd");
+      await writeStorageFile(storageDir, "bin/v0.4.1/cdd", "old");
+      await writeStorageFile(storageDir, "bin/v0.5.0/cdd", "configured");
+      await writeStorageFile(storageDir, "bin/v0.6.0/cdd", "newest");
+    });
+
+    async function expectConfiguredVersionIsKept(): Promise<void> {
+      expect(await storageContentOf(join(storageDir, "bin"))).toEqual({
+        "v0.5.0/": "",
+        "v0.5.0/cdd": "configured",
+        "v0.6.0/": "",
+        "v0.6.0/cdd": "newest",
+      });
+    }
+
+    it("keeps its folder and deletes the other old folders", async () => {
+      await removeAtStart(configuredPath);
+
+      await expectConfiguredVersionIsKept();
+    });
+
+    it.skipIf(process.platform === "win32")("keeps its folder behind a link", async () => {
+      const linkPath = join(storageDir, "cdd-link");
+      await symlink(configuredPath, linkPath);
+
+      await removeAtStart(linkPath);
+
+      await expectConfiguredVersionIsKept();
     });
   });
 
