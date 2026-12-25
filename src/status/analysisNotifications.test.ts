@@ -70,8 +70,44 @@ describe("the analysis notifications", () => {
     expect(shownMessages).toEqual([]);
   });
 
+  describe("outdated-binary", () => {
+    const binary = { binaryPath: "/opt/bin/cdd", versionToken: "v0.6.0", isConfigured: false };
+    const message =
+      "Please update cdd to see your ICP scores. CDD Lint no longer supports versions earlier than v0.7.0, and you have v0.6.0 at /opt/bin/cdd.";
+
+    it("asks for an update and names both versions and the path", () => {
+      notify.outdatedBinary(binary);
+
+      expect(shownMessages).toEqual([
+        { level: "warning", message, actions: ["Install", "Select Binary"] },
+      ]);
+    });
+
+    it("offers to change the setting for the binary in cdd.binaryPath", () => {
+      notify.outdatedBinary({ ...binary, isConfigured: true });
+
+      expect(shownMessages).toEqual([
+        { level: "warning", message, actions: ["Select Binary", "Open Settings"] },
+      ]);
+    });
+
+    it("shows one message for each binary and version", () => {
+      notify.outdatedBinary(binary);
+      notify.outdatedBinary(binary);
+      notify.outdatedBinary({ ...binary, versionToken: "v0.5.0" });
+
+      expect(shownMessages).toHaveLength(2);
+    });
+
+    it("offers no installation on a platform with no prebuilt binary", () => {
+      notificationsWithNoInstall().outdatedBinary(binary);
+
+      expect(shownMessages.map((shown) => shown.actions)).toEqual([["Select Binary"]]);
+    });
+  });
+
   describe("unsupported-binary", () => {
-    const binary = { binaryPath: "/opt/bin/cdd", versionToken: "v0.7.0" };
+    const binary = { binaryPath: "/opt/bin/cdd", versionToken: "v0.8.0" };
 
     it("names the version, the path and the supported range, with two actions", () => {
       notify.unsupportedBinary(binary);
@@ -80,7 +116,7 @@ describe("the analysis notifications", () => {
         {
           level: "error",
           message:
-            "CDD v0.7.0 at /opt/bin/cdd is not supported. This extension needs cdd v0.5.0 or later and earlier than v0.7.0.",
+            "CDD v0.8.0 at /opt/bin/cdd is not supported. This extension needs cdd v0.7.0 or later and earlier than v0.8.0.",
           actions: ["Install", "Select Binary"],
         },
       ]);
@@ -101,7 +137,7 @@ describe("the analysis notifications", () => {
     it("shows one error for each binary and version", () => {
       notify.unsupportedBinary(binary);
       notify.unsupportedBinary(binary);
-      notify.unsupportedBinary({ ...binary, versionToken: "v0.8.0" });
+      notify.unsupportedBinary({ ...binary, versionToken: "v0.9.0" });
 
       expect(shownMessages).toHaveLength(2);
     });

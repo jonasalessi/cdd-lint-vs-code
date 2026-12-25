@@ -1,6 +1,10 @@
 import { relative } from "node:path";
 import type { AnalysisNotifications, ConfigNotice } from "@app/analysis/analysisDependencies";
-import { invalidBinaryNotice, unsupportedBinaryNotice } from "./binaryNotices";
+import {
+  invalidBinaryNotice,
+  outdatedBinaryNotice,
+  unsupportedBinaryNotice,
+} from "./binaryNotices";
 import { showOnce, type CommandCall, type Notice, type NotificationUi } from "./notice";
 import type { NotifyOnce } from "./notifyOnce";
 
@@ -28,6 +32,8 @@ export function createAnalysisNotifications(
         invalidBinaryNotice(failureClass, dependencies.getBinaryPathSetting()),
         dependencies,
       ),
+    outdatedBinary: (binary) =>
+      showOnce(outdatedBinaryNotice(binary, dependencies.canInstall), dependencies),
     unsupportedBinary: (binary) =>
       showOnce(unsupportedBinaryNotice(binary, dependencies.canInstall), dependencies),
     configNotValid: (notice) => showOnce(configNotValidNotice(notice), dependencies),

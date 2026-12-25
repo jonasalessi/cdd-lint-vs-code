@@ -1,10 +1,9 @@
 import type { BinaryValidation, UnsupportedBinary } from "./validateBinary";
 
-// The first binary with a version outside the supported range is the one that the user expects.
-export function firstUnsupportedOf(
-  rejected: readonly BinaryValidation[],
-): UnsupportedBinary | undefined {
-  return rejected.map(unsupportedOf).find((binary) => binary !== undefined);
+// A release earlier than the supported range. The extension never uses it.
+export function outdatedReleaseOf(validation: BinaryValidation): UnsupportedBinary | undefined {
+  const isOutdated = !validation.isValid && validation.unsupported?.isNewer === false;
+  return isOutdated ? unsupportedOf(validation) : undefined;
 }
 
 // A release newer than the supported range. Its report can be different, so the extension uses it

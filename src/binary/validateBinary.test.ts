@@ -38,7 +38,7 @@ describe("validateBinary", () => {
     expect(await validateWith(validResponse)).toEqual({
       isValid: true,
       binaryPath,
-      versionToken: "v0.5.0",
+      versionToken: "v0.7.0",
       isDevBuild: false,
     });
   });
@@ -86,8 +86,8 @@ describe("validateBinary", () => {
     });
 
     it.each([
-      ["earlier than v0.5.0", "v0.4.0", false],
-      ["v0.7.0 or later", "v0.7.0", true],
+      ["earlier than v0.7.0", "v0.6.0", false],
+      ["v0.8.0 or later", "v0.8.0", true],
     ])("gives unsupported-version when the release is %s", async (_case, versionToken, isNewer) => {
       expect(await validateWith({ stdout: `cdd ${versionToken}\n` })).toEqual({
         isValid: false,
@@ -113,7 +113,7 @@ describe("validateBinary", () => {
 
     function createScript(name: string, mode: number): string {
       const scriptPath = join(directory, name);
-      writeFileSync(scriptPath, "#!/bin/sh\necho 'cdd v0.5.0 (script)'\n");
+      writeFileSync(scriptPath, "#!/bin/sh\necho 'cdd v0.7.0 (script)'\n");
       chmodSync(scriptPath, mode);
       return scriptPath;
     }

@@ -1,10 +1,11 @@
 # Changelog
 
-## 0.5.1 (not released)
+## 0.6.0 (not released)
 
 ### Changed
 
-- The extension finds the cause of a failed run from the error document and the error code that `cdd` writes to stdout, and no longer from the text on stderr. `cdd` `v0.6.0` and earlier write no such document. With them, an excluded file and a configuration that is not valid show only `CDD: analysis failed`.
+- **Breaking:** the extension needs cdd-lint `v0.7.0` or later, and is tested with the versions earlier than `v0.8.0`. With an earlier `cdd` it shows no scores, and a message asks you to update and names your version and its path. The status is `CDD: update cdd vX.Y.Z to v0.7.0 or later`.
+- The extension finds the cause of a failed run from the error document and the error code that `cdd` writes to stdout, and no longer from the text on stderr.
 
 ## 0.5.0 (2026-12-25)
 

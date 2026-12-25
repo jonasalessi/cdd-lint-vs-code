@@ -7,7 +7,7 @@ const binaryPath = "/opt/bin/cdd";
 describe("binaryPathOf", () => {
   it.each<BinaryResolution>([
     { kind: "resolved", binaryPath },
-    { kind: "unsupported-binary", binaryPath, versionToken: "v0.4.0" },
+    { kind: "outdated-binary", binaryPath, versionToken: "v0.6.0", isConfigured: false },
   ])("gives the path for $kind", (resolution) => {
     expect(binaryPathOf(resolution)).toBe(binaryPath);
   });

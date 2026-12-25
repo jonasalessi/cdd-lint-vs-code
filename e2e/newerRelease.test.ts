@@ -32,7 +32,7 @@ suite("a cdd release newer than the tested range in cdd.binaryPath", () => {
     await activateExtension();
     await closeAllEditors();
     await installFakeCdd();
-    process.env.FAKE_CDD_VERSION = "v0.7.0";
+    process.env.FAKE_CDD_VERSION = "v0.8.0";
     await setBinaryPath(copyFakeCdd());
   });
 

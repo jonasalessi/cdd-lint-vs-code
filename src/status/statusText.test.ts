@@ -134,10 +134,10 @@ describe("statusText", () => {
   });
 
   it("names the version of an unsupported binary, with the command cdd.installBinary", () => {
-    const record: DocumentRecord = { ...recordOfState("unsupported-binary"), detail: "v0.7.0" };
+    const record: DocumentRecord = { ...recordOfState("unsupported-binary"), detail: "v0.8.0" };
 
     expect(statusOfRecord(record)).toEqual({
-      text: "CDD: cdd v0.7.0 is not supported",
+      text: "CDD: cdd v0.8.0 is not supported",
       severity: "warning",
       busy: false,
       commandId: "cdd.installBinary",
@@ -146,6 +146,24 @@ describe("statusText", () => {
 
   it("shows a path with a comma as a file that is not supported", () => {
     expect(statusOfRecord(recordOfState("unsupported-path")).text).toBe("CDD: file not supported");
+  });
+
+  it.each([
+    ["cdd.installBinary", false],
+    ["cdd.selectBinary", true],
+  ])("row 10: outdated-binary has the command %s", (commandId, isConfiguredBinary) => {
+    const record: DocumentRecord = {
+      ...recordOfState("outdated-binary"),
+      detail: "v0.6.0",
+      isConfiguredBinary,
+    };
+
+    expect(statusOfRecord(record)).toEqual({
+      text: "CDD: update cdd v0.6.0 to v0.7.0 or later",
+      severity: "warning",
+      busy: false,
+      commandId,
+    });
   });
 
   it("row 11: output-file-configured", () => {

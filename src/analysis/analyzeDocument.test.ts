@@ -72,6 +72,7 @@ describe("analyzeDocument", () => {
       notify: {
         noBinary: () => notifications.push(["noBinary"]),
         invalidBinary: (failureClass) => notifications.push(["invalidBinary", failureClass]),
+        outdatedBinary: (binary) => notifications.push(["outdatedBinary", binary.versionToken]),
         unsupportedBinary: (binary) =>
           notifications.push(["unsupportedBinary", binary.versionToken]),
         configNotValid: (notice) => notifications.push(["configNotValid", notice]),
@@ -156,15 +157,17 @@ describe("analyzeDocument", () => {
       expect(notifications).toEqual([["noBinary"]]);
     });
 
-    it("sets unsupported-binary with the version and starts no run", async () => {
-      binaryResolution = { kind: "unsupported-binary", binaryPath, versionToken: "v0.4.0" };
+    it("sets outdated-binary with the version and starts no run", async () => {
+      const outdated = { binaryPath, versionToken: "v0.6.0", isConfigured: false };
+      binaryResolution = { kind: "outdated-binary", ...outdated };
 
       expect(await recordOfAnalysis()).toEqual({
-        ...recordOfState("unsupported-binary"),
-        detail: "v0.4.0",
+        ...recordOfState("outdated-binary"),
+        detail: "v0.6.0",
+        isConfiguredBinary: false,
       });
       expect(checkRequests).toEqual([]);
-      expect(notifications).toEqual([["unsupportedBinary", "v0.4.0"]]);
+      expect(notifications).toEqual([["outdatedBinary", "v0.6.0"]]);
     });
 
     it("sets invalid-binary and starts no run", async () => {

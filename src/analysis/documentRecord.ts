@@ -9,6 +9,7 @@ export type RecordState =
   | "no-config"
   | "no-binary"
   | "invalid-binary"
+  | "outdated-binary"
   | "unsupported-binary"
   | "output-file-configured"
   | "unsupported-path";
@@ -16,6 +17,8 @@ export type RecordState =
 export type DocumentRecord = {
   state: RecordState;
   detail?: string;
+  // True when the outdated binary comes from cdd.binaryPath.
+  isConfiguredBinary?: boolean;
   units: DocumentUnit[];
   blocked: boolean;
   isStale: boolean;

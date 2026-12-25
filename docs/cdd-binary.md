@@ -12,24 +12,31 @@ If `cdd.binaryPath` is empty, the extension tries these locations in this order 
 2. `cdd-lint` on `PATH`. A `go install` of cdd-lint before `v0.3.0` produces this name. From `v0.3.0`, `go install github.com/jonasalessi/cdd-lint/cmd/cdd@latest` produces `cdd`.
 3. The managed binary that the extension installed. If more than one version is installed, the extension uses the newest valid one.
 
-A binary is valid when `<path> version` completes in 5 seconds and reports a version from `v0.5.0` and earlier than `v0.7.0`. This is the range that the extension is tested with. A development build (`dev`) is also valid. A binary with a version outside this range is skipped, and the extension tries the next location.
+A binary is valid when `<path> version` completes in 5 seconds and reports a version from `v0.7.0` and earlier than `v0.8.0`. This is the range that the extension is tested with. A development build (`dev`) is also valid. A binary with a version outside this range is skipped, and the extension tries the next location.
 
 ### A release newer than the tested range
 
-If no location has a valid binary, the extension uses the first binary with a version from `v0.7.0` up, with no question. It also uses such a binary when its path is in `cdd.binaryPath` or when you select it with `CDD: Select Binary`. The `CDD` Output Channel logs a warning with the path and the version.
+If no location has a valid binary, the extension uses the first binary with a version from `v0.8.0` up, with no question. It also uses such a binary when its path is in `cdd.binaryPath` or when you select it with `CDD: Select Binary`. The `CDD` Output Channel logs a warning with the path and the version.
 
 A newer release can change its report. When the extension cannot read the report, it shows no scores:
 
-- For a binary that the extension found, the status is `CDD: cdd v0.7.0 is not supported`, and an error names the version and the path, with the actions `Install` and `Select Binary`. If you install the managed binary, the extension uses it.
+- For a binary that the extension found, the status is `CDD: cdd v0.8.0 is not supported`, and an error names the version and the path, with the actions `Install` and `Select Binary`. If you install the managed binary, the extension uses it.
 - For a binary from `cdd.binaryPath`, the status is `CDD: configured binary not valid`.
 
 A failure that has another cause does not count as a report that the extension cannot read. For example, when `cdd.config.yaml` was deleted during the run or `cdd` has no permission to read the file, the status is `CDD: analysis failed`. `cdd` names the cause with a code of the [error reference](https://github.com/jonasalessi/cdd-lint/blob/main/docs/errors.md), and the `CDD` Output Channel logs the code, the next step and a link.
 
 The extension cannot detect a newer release that keeps the form of the report but changes the meaning of a value. This is why a binary in the tested range wins when there is one.
 
-### A release earlier than `v0.5.0`
+### A release earlier than `v0.7.0`
 
-The extension never uses such a release, because it cannot read its report. If the extension finds no other binary, it shows an error with the version and the path, for example `CDD v0.4.0 at /usr/local/bin/cdd is not supported.`, with the actions `Install` and `Select Binary`. It shows this error one time for each binary in a window session.
+The extension never uses such a release, because it does not write the error document that tells why a run failed. If the extension finds no other binary, or if the binary is in `cdd.binaryPath`, it shows no scores and asks you to update:
+
+> Please update cdd to see your ICP scores. CDD Lint no longer supports versions earlier than v0.7.0, and you have v0.6.0 at /usr/local/bin/cdd.
+
+- For a binary that the extension found, the actions are `Install` and `Select Binary`. If you install the managed binary, the extension uses it.
+- For a binary from `cdd.binaryPath`, the actions are `Select Binary` and `Open Settings`.
+
+The status is `CDD: update cdd v0.6.0 to v0.7.0 or later`. The extension shows the message one time for each binary in a window session. After you update a binary outside the extension, for example with `brew upgrade cdd`, run `CDD: Analyze Current File` to see the scores.
 
 ## Installation with your consent
 
@@ -54,9 +61,9 @@ When `cdd.updates` is not `off`, the extension checks for a newer cdd-lint relea
 
 The extension offers a release only when all these conditions are true:
 
-- The tag is a stable SemVer 2.0 version, for example `v0.5.1`.
+- The tag is a stable SemVer 2.0 version, for example `v0.7.1`.
 - The release is later than the version of the binary in use. A development build gets no offer.
-- The release is in the range that this version of the extension is tested with: `v0.5.0` or later, and earlier than `v0.7.0`.
+- The release is in the range that this version of the extension is tested with: `v0.7.0` or later, and earlier than `v0.8.0`.
 - You did not select `Skip this version` for this release or for a later one.
 
 A binary with a version older than the range also gets this offer, so a new extension version can replace an old managed binary.
