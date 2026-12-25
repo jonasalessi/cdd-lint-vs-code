@@ -1,41 +1,28 @@
-import { mkdir, rename, rm } from "node:fs/promises";
-import { dirname } from "node:path";
+import { mkdir, rename, unlink } from "node:fs/promises";
+import { basename, dirname, join } from "node:path";
 import { managedBinaryPath, managedVersionDir } from "@app/binary/managedBinaryPath";
-import { validateBinary, type ExecFileFunction } from "@app/binary/validateBinary";
+import { replaceInvalidBinary } from "./binaryReplacement";
 import type { InstallDependencies } from "./installTypes";
 
-type Target = {
-  versionDir: string;
-  binaryPath: string;
-  execFile: ExecFileFunction;
-};
-
-// One rename makes the complete folder appear. When another window renamed its folder first,
-// the rename fails and the valid binary of that window stays.
+// One rename makes the complete folder appear. It fails when the version folder is there already.
+// That folder is never removed, because another window can have completed it a moment ago.
 export async function activateVersionDir(
   stagedVersionDir: string,
   dependencies: InstallDependencies & { version: string },
 ): Promise<void> {
-  const target = targetOf(dependencies);
-  await mkdir(dirname(target.versionDir), { recursive: true });
-  if (!(await isValidTarget(target))) {
-    await rm(target.versionDir, { recursive: true, force: true });
-  }
-  await rename(stagedVersionDir, target.versionDir).catch(async (renameError: unknown) => {
-    if (!(await isValidTarget(target))) {
-      throw renameError;
-    }
+  const versionDir = managedVersionDir(dependencies.storageDir, dependencies.version);
+  await mkdir(dirname(versionDir), { recursive: true });
+  await removeFileAt(versionDir);
+  await rename(stagedVersionDir, versionDir).catch(() => {
+    const targetPath = managedBinaryPath(dependencies, dependencies.version);
+    const stagedPath = join(stagedVersionDir, basename(targetPath));
+    return replaceInvalidBinary({ stagedPath, targetPath, execFile: dependencies.execFile });
   });
 }
 
-function targetOf(dependencies: InstallDependencies & { version: string }): Target {
-  return {
-    versionDir: managedVersionDir(dependencies.storageDir, dependencies.version),
-    binaryPath: managedBinaryPath(dependencies, dependencies.version),
-    execFile: dependencies.execFile,
-  };
-}
-
-async function isValidTarget(target: Target): Promise<boolean> {
-  return (await validateBinary(target.binaryPath, target.execFile)).isValid;
+// `unlink` never removes a folder. `rm` can, also without `recursive`: it checks the path first, and
+// deletes the folder that another window puts there after the check. An error is ignored here: a
+// file that stays makes the activation fail, and that error is reported.
+async function removeFileAt(path: string): Promise<void> {
+  await unlink(path).catch(() => undefined);
 }
