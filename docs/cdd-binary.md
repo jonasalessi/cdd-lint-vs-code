@@ -35,7 +35,7 @@ With Remote SSH, WSL or a dev container, the extension runs on the remote host. 
 
 ## Updates of the managed binary
 
-When `cdd.updates` is not `off`, the extension checks for a newer cdd-lint release one time a day, when it starts. It sends one HTTPS request to `https://github.com/jonasalessi/cdd-lint/releases/latest` and reads the release tag from the redirect. It stores the result, so the other windows do not send the request again on the same day.
+When `cdd.updates` is not `off`, the extension checks for a newer cdd-lint release one time a day, when it starts. It sends one HTTPS request to `https://github.com/jonasalessi/cdd-lint/releases/latest` and reads the release tag from the redirect. It stores the result, so the other windows do not send the request again on the same day. A stored date in the future, from a computer clock that was ahead, does not count: the extension checks again at the next start.
 
 The extension offers a release only when all these conditions are true:
 
