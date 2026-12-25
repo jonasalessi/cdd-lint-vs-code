@@ -150,7 +150,20 @@ describe("shiftUnits with occurrences", () => {
     expect(occurrenceLinesAfter(file, change([0, 0], [1, 0], ""))).toEqual([2, 5]);
   });
 
-  it.each(["outside_types", "methods", "file"])(
+  it.each([
+    { state: "with no points", occurrences: [], edited: change([0, 0], [1, 0], "") },
+    {
+      state: "whose points are all removed",
+      occurrences: visiting.occurrences,
+      edited: change([0, 0], [8, 0], ""),
+    },
+  ])("keeps the unit of a whole file $state on line 1", ({ occurrences, edited }) => {
+    const file = { ...visiting, kind: "file", isDeclaredInDocument: true, line: 1, occurrences };
+
+    expect(shiftUnits([file], [edited])).toEqual([{ ...file, occurrences: [] }]);
+  });
+
+  it.each(["outside_types", "methods"])(
     "removes a unit of kind %s when its line and all its points are removed",
     (kind) => {
       const unit = { ...visiting, kind, isDeclaredInDocument: true };
