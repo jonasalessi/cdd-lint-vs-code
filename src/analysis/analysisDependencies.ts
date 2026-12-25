@@ -1,6 +1,6 @@
 import type { BinaryResolver } from "@app/binary/BinaryResolver";
 import type { BinaryFailureClass } from "@app/binary/binaryFailureClass";
-import type { ResolvedBinary } from "@app/binary/binaryResolution";
+import type { OutdatedBinary, ResolvedBinary } from "@app/binary/binaryResolution";
 import type { UnsupportedBinary } from "@app/binary/validateBinary";
 import type { ConfigResolution, ConfigResolver } from "@app/config/ConfigResolver";
 import type { DocumentRecord } from "./documentRecord";
@@ -21,6 +21,7 @@ export type ConfigNotice = {
 export type AnalysisNotifications = {
   noBinary: () => void;
   invalidBinary: (failureClass: BinaryFailureClass) => void;
+  outdatedBinary: (binary: OutdatedBinary) => void;
   unsupportedBinary: (binary: UnsupportedBinary) => void;
   configNotValid: (notice: ConfigNotice) => void;
   outputFileConfigured: (notice: ConfigNotice) => void;

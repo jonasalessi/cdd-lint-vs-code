@@ -1,5 +1,5 @@
 import type { BinaryFailureClass } from "./binaryFailureClass";
-import { firstUnsupportedOf, newerReleaseOf } from "./unsupportedRelease";
+import { newerReleaseOf, outdatedReleaseOf } from "./unsupportedRelease";
 import type { BinaryValidation, UnsupportedBinary } from "./validateBinary";
 
 // The version of a binary in use that is newer than the supported range.
@@ -7,9 +7,13 @@ export type UntestedVersion = { versionToken: string; isConfigured: boolean };
 
 export type ResolvedBinary = { kind: "resolved"; binaryPath: string; untested?: UntestedVersion };
 
+// The user must update this binary before the extension can use it.
+export type OutdatedBinary = UnsupportedBinary & { isConfigured: boolean };
+
 export type BinaryResolution =
   | ResolvedBinary
   | { kind: "invalid-binary"; failureClass: BinaryFailureClass }
+  | ({ kind: "outdated-binary" } & OutdatedBinary)
   | ({ kind: "unsupported-binary" } & UnsupportedBinary)
   | { kind: "no-binary" };
 
@@ -17,22 +21,31 @@ export function resolutionOfConfigured(validation: BinaryValidation): BinaryReso
   if (validation.isValid) {
     return { kind: "resolved", binaryPath: validation.binaryPath };
   }
-  const newer = newerReleaseOf(validation);
-  return newer === undefined
-    ? { kind: "invalid-binary", failureClass: validation.failureClass }
-    : untestedBinary(newer, true);
+  return (
+    resolutionOfRelease([validation], true) ?? {
+      kind: "invalid-binary",
+      failureClass: validation.failureClass,
+    }
+  );
 }
 
-// The result of a discovery in which no candidate is valid. The first newer release is used.
+// The result of a discovery in which no candidate is valid.
 export function resolutionOfRejected(rejected: readonly BinaryValidation[]): BinaryResolution {
+  return resolutionOfRelease(rejected, false) ?? { kind: "no-binary" };
+}
+
+// The first newer release is used. Without one, the first outdated release is the one that the
+// user expects.
+function resolutionOfRelease(
+  rejected: readonly BinaryValidation[],
+  isConfigured: boolean,
+): BinaryResolution | undefined {
   const newer = rejected.map(newerReleaseOf).find((binary) => binary !== undefined);
   if (newer !== undefined) {
-    return untestedBinary(newer, false);
+    return untestedBinary(newer, isConfigured);
   }
-  const unsupported = firstUnsupportedOf(rejected);
-  return unsupported === undefined
-    ? { kind: "no-binary" }
-    : { kind: "unsupported-binary", ...unsupported };
+  const outdated = rejected.map(outdatedReleaseOf).find((binary) => binary !== undefined);
+  return outdated && { kind: "outdated-binary", ...outdated, isConfigured };
 }
 
 function untestedBinary(binary: UnsupportedBinary, isConfigured: boolean): ResolvedBinary {

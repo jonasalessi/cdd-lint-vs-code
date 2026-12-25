@@ -94,7 +94,7 @@ If a new cdd-lint release changes its output, the contract tests fail first. Sta
 ## Prerequisites
 
 - Node.js 22 or later, and npm.
-- A `cdd` binary on `PATH`, version `v0.5.0` or later and earlier than `v0.7.0`. The contract tests run this binary.
+- A `cdd` binary on `PATH`, version `v0.7.0` or later and earlier than `v0.8.0`. The contract tests run this binary.
 - The `code` command on `PATH`. To add it, run `Shell Command: Install 'code' command in PATH` from the VS Code command palette.
 
 Install the dependencies:

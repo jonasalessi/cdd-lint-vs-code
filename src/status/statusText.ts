@@ -1,4 +1,5 @@
 import type { DocumentRecord, RecordState } from "@app/analysis/documentRecord";
+import { minimumVersionText } from "@app/binary/supportedRange";
 import { measuredStatusOf } from "./measuredStatus";
 import { information, warning, type StatusText } from "./statusValues";
 
@@ -15,6 +16,7 @@ const statusOfState: Record<RecordState, (record: DocumentRecord) => StatusText>
   "no-config": () => information("CDD: no cdd.config.yaml", "cdd.createConfiguration"),
   "no-binary": () => warning("CDD: binary not found", "cdd.installBinary"),
   "invalid-binary": () => warning("CDD: configured binary not valid", "cdd.selectBinary"),
+  "outdated-binary": outdatedStatusOf,
   "unsupported-binary": (record) =>
     warning(`CDD: cdd ${record.detail} is not supported`, "cdd.installBinary"),
   "output-file-configured": () =>
@@ -28,6 +30,12 @@ const statusOfState: Record<RecordState, (record: DocumentRecord) => StatusText>
     commandId: "cdd.showOutput",
   }),
 };
+
+// An installed binary does not replace the one in cdd.binaryPath.
+function outdatedStatusOf({ detail, isConfiguredBinary }: DocumentRecord): StatusText {
+  const commandId = isConfiguredBinary ? "cdd.selectBinary" : "cdd.installBinary";
+  return warning(`CDD: update cdd ${detail} to ${minimumVersionText} or later`, commandId);
+}
 
 // The status table of plan section 3.11. The first row that applies wins.
 export function statusText(input: StatusInput): StatusText {

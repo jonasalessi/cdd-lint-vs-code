@@ -12,6 +12,13 @@ export function recordOfBinaryProblem(
     case "invalid-binary":
       notify.invalidBinary(binary.failureClass);
       return recordOfState(binary.kind);
+    case "outdated-binary":
+      notify.outdatedBinary(binary);
+      return {
+        ...recordOfState(binary.kind),
+        detail: binary.versionToken,
+        isConfiguredBinary: binary.isConfigured,
+      };
     case "unsupported-binary":
       notify.unsupportedBinary(binary);
       return { ...recordOfState(binary.kind), detail: binary.versionToken };
