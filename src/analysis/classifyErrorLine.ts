@@ -22,10 +22,22 @@ export function classifyErrorLine(stderr: string): ErrorLineOutcome {
   if (notApplicableTexts.some((text) => errorLine.includes(text))) {
     return "not-applicable";
   }
-  if (missingConfigPrefixes.some((prefix) => errorLine.startsWith(prefix))) {
+  if (isMissingConfig(errorLine)) {
     return "failed";
   }
   return isConfigError(errorLine) ? "config-error" : "failed";
+}
+
+// True when cdd could not open the source file or the configuration, for example because it was
+// deleted during the run.
+export function isInputError(stderr: string, relativePath: string): boolean {
+  const errorLine = lastErrorLineOf(stderr);
+  const filePrefixes = [`cdd: ${relativePath}: `, `cdd: analyze ${relativePath}: `];
+  return isMissingConfig(errorLine) || filePrefixes.some((prefix) => errorLine.startsWith(prefix));
+}
+
+function isMissingConfig(errorLine: string): boolean {
+  return missingConfigPrefixes.some((prefix) => errorLine.startsWith(prefix));
 }
 
 function lastErrorLineOf(stderr: string): string {

@@ -102,6 +102,18 @@ describe("runAndClassify with a release newer than the tested range", () => {
     expect((await recordOf(discovered, result))?.state).toBe("unsupported-binary");
   });
 
+  it.each([
+    ["the file was deleted", "cdd: order.ts: no such file or directory"],
+    ["the file is not readable", "cdd: analyze order.ts: open order.ts: permission denied"],
+    ["the configuration was deleted", "cdd: config: stat cdd.config.yaml: no such file"],
+    ["the configuration is not readable", "cdd: config: open cdd.config.yaml: permission denied"],
+  ])("gives error and does not blame the version when %s", async (_case, errorLine) => {
+    const result = { stderr: `${errorLine}\n`, exitCode: 1 };
+
+    expect(await recordOf(discovered, result)).toEqual(recordOfState("error"));
+    expect(events).toEqual([]);
+  });
+
   it("gives error for a run that was stopped at the time limit", async () => {
     const stopped = { exitCode: null, wasKilled: true, stopReason: "too long" };
 
