@@ -11,6 +11,7 @@
 - A window that is open during an update of the managed binary uses the new version after the old one is deleted. Before, its next analysis failed and `CDD: Create Configuration` used the deleted binary (#28).
 - A binary in `cdd.binaryPath` that is in the storage folder of the extension is no longer updated or deleted. The update notification tells you how to upgrade it, and the cleanup at the start keeps its folder (#24).
 - The update check runs again after the clock of the computer was ahead during a check and is corrected. Before, it sent no request until 24 hours after the wrong date (#29).
+- When several windows start together, only one of them sends the daily request for the latest cdd-lint release and shows the offer (#25).
 
 ## 0.4.0 (2026-12-22)
 

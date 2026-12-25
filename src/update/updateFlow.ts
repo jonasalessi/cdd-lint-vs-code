@@ -1,3 +1,4 @@
+import { checkClaimsIn } from "./checkClaim";
 import { currentBinaryOf } from "./currentBinary";
 import { decideUpdate } from "./decideUpdate";
 import { fetchLatestReleaseTag } from "./latestReleaseTag";
@@ -25,7 +26,11 @@ async function checkAndOffer(flow: UpdateFlow): Promise<void> {
     return;
   }
   const fetchTag = () => fetchLatestReleaseTag(flow.httpsGet);
-  const latestTag = await latestKnownTag({ state: flow.state, now: flow.now, fetchTag });
+  const claims = checkClaimsIn(flow.storageDir);
+  const latestTag = await latestKnownTag({ state: flow.state, claims, now: flow.now, fetchTag });
+  if (latestTag === undefined) {
+    return;
+  }
   const skippedTag = skippedTagOf(flow.state);
   const offered = decideUpdate({ latestTag, currentToken: current.versionToken, skippedTag });
   if (offered !== undefined) {
