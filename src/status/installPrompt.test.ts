@@ -8,7 +8,7 @@ type ShownMessage = { message: string; actions: string[] };
 const hostWithAsset: InstallHost = { platform: "linux", arch: "x64" };
 const hostWithNoAsset: InstallHost = { platform: "win32", arch: "arm64" };
 const promptActions = ["Install", "Select Binary", "Not Now", "Don't Ask Again"];
-const promptMessage = "CDD binary not found. Install CDD v0.6.0 from github.com?";
+const promptMessage = "CDD binary not found. Install CDD v0.7.1 from github.com?";
 
 function answersAreHandled(): Promise<void> {
   return new Promise((resolve) => setImmediate(resolve));

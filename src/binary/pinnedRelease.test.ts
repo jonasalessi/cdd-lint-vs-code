@@ -12,10 +12,10 @@ function hostOf(hostKey: string) {
 }
 
 describe("pinnedRelease", () => {
-  it("pins release v0.6.0", () => {
-    expect(pinnedVersion).toBe("v0.6.0");
+  it("pins release v0.7.1", () => {
+    expect(pinnedVersion).toBe("v0.7.1");
     expect(pinnedReleaseUrl).toBe(
-      "https://github.com/jonasalessi/cdd-lint/releases/download/v0.6.0",
+      "https://github.com/jonasalessi/cdd-lint/releases/download/v0.7.1",
     );
   });
 
