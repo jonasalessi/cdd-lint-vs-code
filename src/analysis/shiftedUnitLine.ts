@@ -15,13 +15,14 @@ export function shiftedUnitLine(unit: DocumentUnit, change: ContentChange): numb
   return lineAfter(unit.line, change) ?? lineWithoutDeclaration(unit.kind, firstScoredLine);
 }
 
-// A type ends with its declaration. The other units have none, so they last while a line adds points.
+// A type ends with its declaration. A whole file has none and always starts on line 1. The other units
+// have none either, so they last while a line adds points.
 function lineWithoutDeclaration(kind: string, firstScoredLine: number): number | undefined {
-  if (firstScoredLine === 0) {
-    return undefined;
-  }
   if (kind === fileKind) {
     return 1;
+  }
+  if (firstScoredLine === 0) {
+    return undefined;
   }
   return undeclaredKinds.includes(kind) ? firstScoredLine : undefined;
 }
