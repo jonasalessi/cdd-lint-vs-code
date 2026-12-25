@@ -42,12 +42,12 @@ The status is `CDD: update cdd v0.6.0 to v0.7.0 or later`. The extension shows t
 
 The extension never downloads or installs a binary without your approval. The first installation starts only after one of these actions:
 
-- You select `Install` in the notification `CDD binary not found. Install CDD v0.6.0 from github.com?`. The extension shows this notification a maximum of one time in each window session. If you select `Don't Ask Again`, the extension does not show it again.
+- You select `Install` in the notification `CDD binary not found. Install CDD v0.7.1 from github.com?`. The extension shows this notification a maximum of one time in each window session. If you select `Don't Ask Again`, the extension does not show it again.
 - You run `CDD: Install Managed Binary` and select `Install` in the dialog.
 
 The installation is safe by design:
 
-- The first installation installs only cdd-lint `v0.6.0`, from `github.com`, over HTTPS.
+- The first installation installs only cdd-lint `v0.7.1`, from `github.com`, over HTTPS.
 - For the first installation, the extension compares the SHA-256 of the download with a value that is part of the extension. If the values are not equal, the installation stops.
 - The extension stores the binary in its own storage directory. It does not change `PATH` and does not need administrator rights.
 - The extension installs an update only after you select `Update`, or when you set `cdd.updates` to `auto`. Set `cdd.updates` to `off` to stop the daily request to `github.com`.

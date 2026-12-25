@@ -1,38 +1,38 @@
 import { describe, expect, it } from "vitest";
 import { noAssetMessage, selectAsset } from "./selectAsset";
 
-const releaseUrl = "https://github.com/jonasalessi/cdd-lint/releases/download/v0.6.0";
+const releaseUrl = "https://github.com/jonasalessi/cdd-lint/releases/download/v0.7.1";
 
 const rows = [
   {
     platform: "darwin",
     arch: "x64",
-    name: "cdd_0.6.0_darwin_amd64.tar.gz",
-    sha256: "c32af2337d28034cf126ac5ae65c47976e9d6fe0dd320a3b3a803078ce8184da",
+    name: "cdd_0.7.1_darwin_amd64.tar.gz",
+    sha256: "1d2529fad8e639641dba92c3ccbc6d9d849cdb2fffe81b14c5d382e733590d3b",
   },
   {
     platform: "darwin",
     arch: "arm64",
-    name: "cdd_0.6.0_darwin_arm64.tar.gz",
-    sha256: "716dd9ffddbbeda55ef01f3307604380292800aafdfd62e9174ac988d124da4a",
+    name: "cdd_0.7.1_darwin_arm64.tar.gz",
+    sha256: "4dbcd4d9cbdb84b0d385c2b5fc4cdd7bd355dc549092d6f5ce2746514f06831e",
   },
   {
     platform: "linux",
     arch: "x64",
-    name: "cdd_0.6.0_linux_amd64.tar.gz",
-    sha256: "9d0fffbf6fb70c84c9c671d5e1bff3a3ae72a4668e41158461a812d3f7eec0b8",
+    name: "cdd_0.7.1_linux_amd64.tar.gz",
+    sha256: "4c51edebb220823966a1dc09a33ecb8a0b4c5c155e4b3dd307172d99bf7e6aac",
   },
   {
     platform: "linux",
     arch: "arm64",
-    name: "cdd_0.6.0_linux_arm64.tar.gz",
-    sha256: "e877f400ea5d56bae487b61dda058997901fc73472f35d7b13dcb02688a19007",
+    name: "cdd_0.7.1_linux_arm64.tar.gz",
+    sha256: "0ca51c8c6956f67e796a28156ec6872fee01f4fd4d7ee2467dfaee2ea81bba56",
   },
   {
     platform: "win32",
     arch: "x64",
-    name: "cdd_0.6.0_windows_amd64.zip",
-    sha256: "46100df2b1a26e25688cd9c22c91004db2636dad09ef61e7fe35d1f962c1aba9",
+    name: "cdd_0.7.1_windows_amd64.zip",
+    sha256: "7c3af699d218003e35076071264d77045300e11bbbaa4eec3c27a70b90126892",
   },
 ] as const;
 
@@ -42,7 +42,7 @@ describe("selectAsset", () => {
       name,
       sha256,
       url: `${releaseUrl}/${name}`,
-      version: "v0.6.0",
+      version: "v0.7.1",
     });
   });
 
@@ -61,7 +61,7 @@ describe("selectAsset", () => {
       name: "test.tar.gz",
       sha256: "abc",
       url: `${releaseUrl}/test.tar.gz`,
-      version: "v0.6.0",
+      version: "v0.7.1",
     });
   });
 });

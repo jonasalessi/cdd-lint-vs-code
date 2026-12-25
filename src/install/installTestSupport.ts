@@ -16,10 +16,10 @@ export type ServedArchive = {
   routes: Record<string, FakeRoute>;
 };
 
-export const binaryContent = "#!/bin/sh\necho cdd v0.6.0\n";
+export const binaryContent = "#!/bin/sh\necho cdd v0.7.1\n";
 export const cdnUrl = "https://release-assets.githubusercontent.com/asset?token=1";
 
-const releaseUrl = "https://github.com/jonasalessi/cdd-lint/releases/download/v0.6.0";
+const releaseUrl = "https://github.com/jonasalessi/cdd-lint/releases/download/v0.7.1";
 
 export const goodTarEntries: ArchiveEntry[] = [
   { name: "./cdd", content: binaryContent },
@@ -85,7 +85,7 @@ function serve(hostKey: string, name: string, archive: Buffer): ServedArchive {
   const url = `${releaseUrl}/${name}`;
   const sha256 = createHash("sha256").update(archive).digest("hex");
   return {
-    asset: { name, sha256, url, version: "v0.6.0" },
+    asset: { name, sha256, url, version: "v0.7.1" },
     assets: { [hostKey]: { name, sha256 } },
     routes: {
       [url]: { status: 302, location: cdnUrl },

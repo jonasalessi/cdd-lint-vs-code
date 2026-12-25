@@ -35,7 +35,7 @@ type InstallOptions = {
 };
 
 const existingStorage = {
-  "bin/v0.6.0/cdd": "existing managed binary",
+  "bin/v0.7.1/cdd": "existing managed binary",
   "bin/v0.0.9/cdd": "older managed binary",
 };
 
@@ -83,33 +83,33 @@ describe("installManagedBinary", () => {
   }
 
   describe("a successful installation", () => {
-    it("creates bin/v0.6.0/cdd from the .tar.gz asset and removes the staging directory", async () => {
+    it("creates bin/v0.7.1/cdd from the .tar.gz asset and removes the staging directory", async () => {
       const { outcome, requestedUrls } = await install(serveTarGz(goodTarEntries));
 
       expect(outcome).toEqual({ kind: "installed" });
       expect(requestedUrls).toEqual([serveTarGz(goodTarEntries).asset.url, cdnUrl]);
       expect(await storageContentOf(storageDir)).toEqual({
         "bin/": "",
-        "bin/v0.6.0/": "",
-        "bin/v0.6.0/cdd": binaryContent,
+        "bin/v0.7.1/": "",
+        "bin/v0.7.1/cdd": binaryContent,
       });
     });
 
-    it("creates bin/v0.6.0/cdd.exe from the .zip asset", async () => {
+    it("creates bin/v0.7.1/cdd.exe from the .zip asset", async () => {
       const { outcome } = await install(serveZip(goodZipEntries), { platform: "win32" });
 
       expect(outcome).toEqual({ kind: "installed" });
       expect(await storageContentOf(storageDir)).toEqual({
         "bin/": "",
-        "bin/v0.6.0/": "",
-        "bin/v0.6.0/cdd.exe": binaryContent,
+        "bin/v0.7.1/": "",
+        "bin/v0.7.1/cdd.exe": binaryContent,
       });
     });
 
     it.skipIf(process.platform === "win32")("sets the mode 0755", async () => {
       await install(serveTarGz(goodTarEntries));
 
-      const { mode } = await stat(join(storageDir, "bin", "v0.6.0", "cdd"));
+      const { mode } = await stat(join(storageDir, "bin", "v0.7.1", "cdd"));
       expect(mode & 0o777).toBe(0o755);
     });
 
@@ -125,8 +125,8 @@ describe("installManagedBinary", () => {
         "bin/notes.txt": "a file, not a directory",
         "bin/v0.0.9/": "",
         "bin/v0.0.9/cdd": "older managed binary",
-        "bin/v0.6.0/": "",
-        "bin/v0.6.0/cdd": binaryContent,
+        "bin/v0.7.1/": "",
+        "bin/v0.7.1/cdd": binaryContent,
       });
     });
 
@@ -158,18 +158,18 @@ describe("installManagedBinary", () => {
       ]);
       expect(await storageContentOf(storageDir)).toEqual({
         "bin/": "",
-        "bin/v0.6.0/": "",
-        "bin/v0.6.0/cdd": binaryContent,
+        "bin/v0.7.1/": "",
+        "bin/v0.7.1/cdd": binaryContent,
       });
     });
 
     it("requirement 6: keeps the folder that another installation completes after the check", async () => {
       const served = serveTarGz(goodTarEntries);
-      await writeStorageFile(storageDir, "bin/v0.6.0/cdd", "invalid binary");
+      await writeStorageFile(storageDir, "bin/v0.7.1/cdd", "invalid binary");
       const otherOutcomes: InstallOutcome[] = [];
       const completeOtherInstallation = async () => {
         otherOutcomes.push((await install(served)).outcome);
-        await writeStorageFile(storageDir, "bin/v0.6.0/marker", "the folder of the other window");
+        await writeStorageFile(storageDir, "bin/v0.7.1/marker", "the folder of the other window");
       };
       // The first check of the target says "not valid", but only after the other installation.
       const outdatedCheck: ExecFileFunction = (file, args, options, callback) => {
@@ -186,33 +186,33 @@ describe("installManagedBinary", () => {
       expect([outcome, ...otherOutcomes]).toEqual([{ kind: "installed" }, { kind: "installed" }]);
       expect(await storageContentOf(storageDir)).toEqual({
         "bin/": "",
-        "bin/v0.6.0/": "",
-        "bin/v0.6.0/cdd": binaryContent,
-        "bin/v0.6.0/marker": "the folder of the other window",
+        "bin/v0.7.1/": "",
+        "bin/v0.7.1/cdd": binaryContent,
+        "bin/v0.7.1/marker": "the folder of the other window",
       });
     });
 
     it("replaces a file at the path of the version folder", async () => {
-      await writeStorageFile(storageDir, "bin/v0.6.0", "a file, not a directory");
+      await writeStorageFile(storageDir, "bin/v0.7.1", "a file, not a directory");
 
       const { outcome } = await install(serveTarGz(goodTarEntries));
 
       expect(outcome).toEqual({ kind: "installed" });
       expect(await storageContentOf(storageDir)).toEqual({
         "bin/": "",
-        "bin/v0.6.0/": "",
-        "bin/v0.6.0/cdd": binaryContent,
+        "bin/v0.7.1/": "",
+        "bin/v0.7.1/cdd": binaryContent,
       });
     });
 
     it("replaces a directory at the target path", async () => {
-      await writeStorageFile(storageDir, "bin/v0.6.0/cdd/file", "the target is a directory");
+      await writeStorageFile(storageDir, "bin/v0.7.1/cdd/file", "the target is a directory");
 
       const { outcome } = await install(serveTarGz(goodTarEntries));
 
       expect(outcome).toEqual({ kind: "installed" });
       expect(await storageContentOf(storageDir)).toMatchObject({
-        "bin/v0.6.0/cdd": binaryContent,
+        "bin/v0.7.1/cdd": binaryContent,
       });
     });
 
@@ -223,8 +223,8 @@ describe("installManagedBinary", () => {
         await writeStorageFile(linkedDir, "file", "a file of the user");
         await writeStorageFile(linkedDir, "folder/file", "another file of the user");
         const linkedContent = await storageContentOf(linkedDir);
-        await mkdir(join(storageDir, "bin", "v0.6.0"), { recursive: true });
-        await symlink(linkedDir, join(storageDir, "bin", "v0.6.0", "cdd"));
+        await mkdir(join(storageDir, "bin", "v0.7.1"), { recursive: true });
+        await symlink(linkedDir, join(storageDir, "bin", "v0.7.1", "cdd"));
 
         const { outcome } = await install(serveTarGz(goodTarEntries));
 
@@ -232,8 +232,8 @@ describe("installManagedBinary", () => {
         expect(await storageContentOf(linkedDir)).toEqual(linkedContent);
         expect(await storageContentOf(storageDir)).toEqual({
           "bin/": "",
-          "bin/v0.6.0/": "",
-          "bin/v0.6.0/cdd": binaryContent,
+          "bin/v0.7.1/": "",
+          "bin/v0.7.1/cdd": binaryContent,
         });
       },
     );
