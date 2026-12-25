@@ -1,4 +1,4 @@
-import { mkdtemp, rm, stat } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, stat, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -215,6 +215,28 @@ describe("installManagedBinary", () => {
         "bin/v0.6.0/cdd": binaryContent,
       });
     });
+
+    it.skipIf(process.platform === "win32")(
+      "replaces a link to a folder at the target path and keeps the content of that folder",
+      async () => {
+        const linkedDir = join(tempDir, "linked");
+        await writeStorageFile(linkedDir, "file", "a file of the user");
+        await writeStorageFile(linkedDir, "folder/file", "another file of the user");
+        const linkedContent = await storageContentOf(linkedDir);
+        await mkdir(join(storageDir, "bin", "v0.6.0"), { recursive: true });
+        await symlink(linkedDir, join(storageDir, "bin", "v0.6.0", "cdd"));
+
+        const { outcome } = await install(serveTarGz(goodTarEntries));
+
+        expect(outcome).toEqual({ kind: "installed" });
+        expect(await storageContentOf(linkedDir)).toEqual(linkedContent);
+        expect(await storageContentOf(storageDir)).toEqual({
+          "bin/": "",
+          "bin/v0.6.0/": "",
+          "bin/v0.6.0/cdd": binaryContent,
+        });
+      },
+    );
 
     it("keeps the files of the storage directory that are not in bin/", async () => {
       await writeStorageFile(storageDir, "other/state.json", "{}");

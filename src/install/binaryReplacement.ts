@@ -1,6 +1,7 @@
 import { readdir, rename, rm, rmdir } from "node:fs/promises";
 import { join } from "node:path";
 import { validateBinary, type ExecFileFunction } from "@app/binary/validateBinary";
+import { isRealFolder } from "./isRealFolder";
 
 export type BinaryReplacement = {
   stagedPath: string;
@@ -26,8 +27,12 @@ export async function replaceInvalidBinary(replacement: BinaryReplacement): Prom
 }
 
 // Never removes a file at the path itself, because another window can have put its binary there.
+// A link to a folder also stays: the rename replaces the link, and the linked folder is not ours.
 // An error is ignored here: a folder that stays makes the rename fail, and that error is reported.
 async function removeFolderAt(path: string): Promise<void> {
+  if (!(await isRealFolder(path))) {
+    return;
+  }
   const names = await readdir(path).catch(() => []);
   for (const name of names) {
     await rm(join(path, name), { recursive: true, force: true }).catch(() => undefined);
