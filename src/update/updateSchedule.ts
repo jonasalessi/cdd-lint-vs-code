@@ -1,3 +1,5 @@
+import type { CheckClaims } from "./checkClaim";
+
 export type UpdateState = {
   get: (key: string) => unknown;
   update: (key: string, value: unknown) => PromiseLike<void>;
@@ -5,6 +7,7 @@ export type UpdateState = {
 
 export type UpdateSchedule = {
   state: UpdateState;
+  claims: CheckClaims;
   now: () => number;
   fetchTag: () => Promise<string>;
 };
@@ -14,13 +17,35 @@ type LastCheck = { checkedAt: number; latestTag: string };
 export const lastCheckKey = "cdd.update.lastCheck";
 export const checkIntervalMs = 24 * 60 * 60 * 1000;
 
-// globalState is shared by all windows, so all windows together send at most one request a day.
-export async function latestKnownTag(schedule: UpdateSchedule): Promise<string> {
+// All windows together send at most one request a day. Each window has its own copy of globalState,
+// which gets the changes of another window later, so windows that start together also need a claim.
+// A window without the claim gets no tag: an old tag could install an older release than the one
+// that the window with the claim installs.
+export async function latestKnownTag(schedule: UpdateSchedule): Promise<string | undefined> {
   const lastCheck = lastCheckOf(schedule.state);
   if (lastCheck !== undefined && isRecent(lastCheck, schedule.now())) {
     return lastCheck.latestTag;
   }
   const checkedAt = schedule.now();
+  const claimName = claimNameOf(checkedAt, lastCheck);
+  if (!(await schedule.claims.claim(claimName))) {
+    return undefined;
+  }
+  try {
+    return await fetchAndStore(schedule, checkedAt);
+  } catch (error) {
+    await schedule.claims.release(claimName);
+    throw error;
+  }
+}
+
+// The day lets the checks continue after a window closes during its request. The date of the last
+// check lets them continue on the same day after a clock that was ahead is corrected.
+function claimNameOf(checkedAt: number, lastCheck: LastCheck | undefined): string {
+  return `${Math.floor(checkedAt / checkIntervalMs)}-${lastCheck?.checkedAt ?? 0}`;
+}
+
+async function fetchAndStore(schedule: UpdateSchedule, checkedAt: number): Promise<string> {
   const latestTag = await schedule.fetchTag();
   await schedule.state.update(lastCheckKey, { checkedAt, latestTag } satisfies LastCheck);
   return latestTag;

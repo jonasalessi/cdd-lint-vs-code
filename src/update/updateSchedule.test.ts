@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import type { CheckClaims } from "./checkClaim";
 import { checkIntervalMs, lastCheckKey, latestKnownTag, type UpdateState } from "./updateSchedule";
 
 describe("latestKnownTag", () => {
@@ -14,9 +15,15 @@ describe("latestKnownTag", () => {
     },
   };
 
-  function knownTagAt(time: number): Promise<string> {
+  const claims: CheckClaims = {
+    claim: () => Promise.resolve(true),
+    release: () => Promise.resolve(),
+  };
+
+  function knownTagAt(time: number): Promise<string | undefined> {
     return latestKnownTag({
       state,
+      claims,
       now: () => time,
       fetchTag: () => {
         fetchCount += 1;
@@ -74,6 +81,7 @@ describe("latestKnownTag", () => {
   it("stores nothing when the request fails", async () => {
     const failingCheck = latestKnownTag({
       state,
+      claims,
       now: () => 1_000,
       fetchTag: () => Promise.reject(new Error("no network")),
     });
