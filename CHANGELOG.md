@@ -8,6 +8,7 @@
 - The scores of the functions outside types, of the methods of a Go type that `cdd` does not measure, and of a file that is one code unit stay when you delete the first function or the first line and do not save (#22).
 - In a Go file, a line of a raw string or a block comment that starts with `func`, `type`, `var` or `const` no longer hides or moves the label of the function around it (#21).
 - When several windows install the same version of the managed binary at the same time, no window reports a failed install or finds the binary missing (#26).
+- A window that is open during an update of the managed binary uses the new version after the old one is deleted. Before, its next analysis failed and `CDD: Create Configuration` used the deleted binary (#28).
 
 ## 0.4.0 (2026-12-22)
 

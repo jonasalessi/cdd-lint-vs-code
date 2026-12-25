@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { BinaryLocator, type BinaryLocatorDependencies } from "./BinaryLocator";
 import type { BinaryResolution } from "./binaryResolution";
 
@@ -18,10 +19,12 @@ export class BinaryResolver {
     this.locator = new BinaryLocator(dependencies);
   }
 
+  // Another window can delete the cached binary: after an update, the next start deletes old versions.
   async resolve(): Promise<BinaryResolution> {
-    if (this.cachedBinaryPath !== undefined) {
+    if (this.cachedBinaryPath !== undefined && existsSync(this.cachedBinaryPath)) {
       return { kind: "resolved", binaryPath: this.cachedBinaryPath };
     }
+    this.cachedBinaryPath = undefined;
     const generation = this.cacheGeneration;
     const resolution = await this.locator.locate();
     this.cacheWhenCurrent(resolution, generation);
