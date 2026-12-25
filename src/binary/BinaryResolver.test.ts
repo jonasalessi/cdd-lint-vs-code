@@ -7,6 +7,7 @@ import {
   createExecFileFake,
   exitOneResponse,
   notExecutableResponse,
+  notFoundResponse,
   timeoutResponse,
   validResponse,
   type ExecFileFake,
@@ -50,6 +51,19 @@ describe("BinaryResolver", () => {
   function putOnPath(filePath: string, response: FakeResponse): void {
     writeFileSync(filePath, "");
     fake.respond(filePath, response);
+  }
+
+  function installManaged(version: string): string {
+    const filePath = managedBinaryPath({ storageDir, platform: hostPlatform }, version);
+    mkdirSync(dirname(filePath), { recursive: true });
+    writeFileSync(filePath, "");
+    fake.respond(filePath, validResponse);
+    return filePath;
+  }
+
+  function deleteFile(filePath: string): void {
+    rmSync(filePath);
+    fake.respond(filePath, notFoundResponse);
   }
 
   function startedFiles(): string[] {
@@ -316,6 +330,47 @@ describe("BinaryResolver", () => {
       await staleResolution;
 
       expect(await resolver.resolve()).toEqual({ kind: "resolved", binaryPath: configuredPath });
+    });
+
+    it("uses the newer managed binary after the folder of the cached one is deleted", async () => {
+      const oldPath = installManaged("v0.5.0");
+      const resolver = createResolver();
+      expect(await resolver.resolve()).toEqual({ kind: "resolved", binaryPath: oldPath });
+
+      const newPath = installManaged("v0.6.0");
+      rmSync(dirname(oldPath), { recursive: true });
+
+      expect(await resolver.resolve()).toEqual({ kind: "resolved", binaryPath: newPath });
+    });
+
+    it("gives not-found after the file of the cached cdd.binaryPath is deleted", async () => {
+      putOnPath(cddOnPath, validResponse);
+      binaryPathSetting = cddOnPath;
+      const resolver = createResolver();
+      await resolver.resolve();
+
+      deleteFile(cddOnPath);
+
+      expect(await resolver.resolve()).toEqual({
+        kind: "invalid-binary",
+        failureClass: "not-found",
+      });
+    });
+
+    it("checks a binary that is back at the cached path after it was deleted", async () => {
+      putOnPath(cddOnPath, validResponse);
+      binaryPathSetting = cddOnPath;
+      const resolver = createResolver();
+      await resolver.resolve();
+      deleteFile(cddOnPath);
+      await resolver.resolve();
+
+      putOnPath(cddOnPath, { stdout: "cdd v0.7.0\n" });
+
+      expect(await resolver.resolve()).toEqual({
+        kind: "invalid-binary",
+        failureClass: "unsupported-version",
+      });
     });
 
     it("tells each listener the cause of a cache clear", () => {
