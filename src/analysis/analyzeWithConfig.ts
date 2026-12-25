@@ -14,6 +14,6 @@ export async function analyzeWithConfig(
     return undefined;
   }
   return binary.kind === "resolved"
-    ? runAndClassify({ target, config, binaryPath: binary.binaryPath }, dependencies)
+    ? runAndClassify({ target, config, binary }, dependencies)
     : recordOfBinaryProblem(binary, dependencies.notify);
 }

@@ -34,7 +34,7 @@ function check(argumentList) {
 const argumentList = process.argv.slice(2);
 if (argumentList[0] === "version") {
   logArguments(argumentList);
-  console.log("cdd v0.5.0 (fake)");
+  console.log(`cdd ${process.env.FAKE_CDD_VERSION ?? "v0.5.0"} (fake)`);
 } else if (argumentList[0] === "check") {
   check(argumentList);
 } else {

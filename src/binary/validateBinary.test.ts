@@ -86,13 +86,13 @@ describe("validateBinary", () => {
     });
 
     it.each([
-      ["earlier than v0.5.0", "v0.4.0"],
-      ["v0.7.0 or later", "v0.7.0"],
-    ])("gives unsupported-version and the version when the release is %s", async (_case, token) => {
-      expect(await validateWith({ stdout: `cdd ${token}\n` })).toEqual({
+      ["earlier than v0.5.0", "v0.4.0", false],
+      ["v0.7.0 or later", "v0.7.0", true],
+    ])("gives unsupported-version when the release is %s", async (_case, versionToken, isNewer) => {
+      expect(await validateWith({ stdout: `cdd ${versionToken}\n` })).toEqual({
         isValid: false,
         failureClass: "unsupported-version",
-        unsupported: { binaryPath, versionToken: token },
+        unsupported: { binaryPath, versionToken, isNewer },
       });
     });
 

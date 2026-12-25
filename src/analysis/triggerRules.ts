@@ -16,7 +16,8 @@ export function documentsToAnalyzeOnVisibilityChange(change: VisibilityChange): 
   return enteredUris.filter((uri) => !change.hasRecord(uri));
 }
 
-// Trigger 6 of plan section 3.4. A run that cannot start clears the cache but is not a trigger.
+// Trigger 6 of plan section 3.4. A run that cannot start or that gives no
+// readable report clears the cache, but is not a trigger.
 export function isBinaryTrigger(cause: CacheClearCause): boolean {
   return binaryTriggerCauses.includes(cause);
 }

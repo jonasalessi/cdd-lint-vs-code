@@ -1,5 +1,6 @@
 import type { BinaryResolver } from "@app/binary/BinaryResolver";
 import type { BinaryFailureClass } from "@app/binary/binaryFailureClass";
+import type { ResolvedBinary } from "@app/binary/binaryResolution";
 import type { UnsupportedBinary } from "@app/binary/validateBinary";
 import type { ConfigResolution, ConfigResolver } from "@app/config/ConfigResolver";
 import type { DocumentRecord } from "./documentRecord";
@@ -42,4 +43,8 @@ export type AnalysisResult = { kind: "record"; record: DocumentRecord } | { kind
 
 export type ResolvedConfig = ConfigResolution & { kind: "resolved" };
 
-export type ResolvedRun = { target: AnalysisTarget; config: ResolvedConfig; binaryPath: string };
+export type ResolvedRun = {
+  target: AnalysisTarget;
+  config: ResolvedConfig;
+  binary: ResolvedBinary;
+};

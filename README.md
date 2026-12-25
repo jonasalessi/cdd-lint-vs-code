@@ -90,7 +90,7 @@ The extension analyzes the saved content of a file. Typing does not start an ana
 
 - VS Code 1.90 or later.
 - A trusted workspace. VS Code disables the extension in an untrusted workspace.
-- A `cdd` binary, version `v0.5.0` or later and earlier than `v0.7.0`. The extension can install it. See [The cdd binary](docs/cdd-binary.md) for how the extension finds, installs and updates it.
+- A `cdd` binary, version `v0.5.0` or later. The extension is tested with the versions earlier than `v0.7.0`, and uses a newer one only when it finds no tested version or when you select it. The extension can install the binary. See [The cdd binary](docs/cdd-binary.md) for how the extension finds, installs and updates it.
 - A `cdd.config.yaml` of version 2 in your project.
 
 **Limitations**
@@ -113,8 +113,8 @@ Open the language status with the `{}` icon in the status bar. The CDD item show
 | `CDD: file not in the CDD configuration`                  | The `languages`, `include` or `exclude` rules leave out the file.                                        | Change the rules in `cdd.config.yaml`.                                                                    |
 | `CDD: file not supported`                                 | The file is not one that the extension analyzes.                                                         | See [Which files the extension analyzes](#which-files-the-extension-analyzes).                            |
 | `CDD: binary not found`                                   | No valid `cdd` binary is on `PATH`, and no managed binary is installed.                                  | Run `CDD: Install Managed Binary`, or run `CDD: Select Binary`.                                           |
-| `CDD: cdd vX.Y.Z is not supported`                        | Each `cdd` binary that the extension finds has a version outside the supported range.                    | Run `CDD: Install Managed Binary`, or run `CDD: Select Binary`.                                           |
-| `CDD: configured binary not valid`                        | The path in `cdd.binaryPath` is not a valid `cdd` binary, or its version is outside the supported range. | Run `CDD: Select Binary`, or clear the setting to use automatic discovery.                                |
+| `CDD: cdd vX.Y.Z is not supported`                        | The `cdd` found is earlier than `v0.5.0`, or is so new that the extension cannot read its report.        | Run `CDD: Install Managed Binary`, or run `CDD: Select Binary`.                                           |
+| `CDD: configured binary not valid`                        | `cdd.binaryPath` is not a `cdd` from `v0.5.0` up, or the extension cannot read the report of this `cdd`. | Run `CDD: Select Binary`, or clear the setting to use automatic discovery.                                |
 | `CDD: reporter.outputFile is not supported in the editor` | `cdd.config.yaml` sets `reporter.outputFile`.                                                            | Remove `reporter.outputFile` from the file.                                                               |
 | `CDD: save the file to analyze`                           | The file has unsaved changes and no result yet.                                                          | Save the file.                                                                                            |
 | `CDD: analysis failed`                                    | The run of the binary failed, or `cdd.config.yaml` is not valid.                                         | Run `CDD: Show Output` and read the log.                                                                  |

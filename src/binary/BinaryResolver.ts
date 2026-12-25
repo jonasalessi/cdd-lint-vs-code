@@ -1,9 +1,10 @@
 import { existsSync } from "node:fs";
 import { BinaryLocator, type BinaryLocatorDependencies } from "./BinaryLocator";
-import type { BinaryResolution } from "./binaryResolution";
+import type { BinaryResolution, ResolvedBinary } from "./binaryResolution";
 
 // "setting-changed" and "installation-completed" are trigger 6 of plan section 3.4.
-export type CacheClearCause = "setting-changed" | "installation-completed" | "run-start-failed";
+export type CacheClearCause =
+  "setting-changed" | "installation-completed" | "run-start-failed" | "report-not-readable";
 
 export type CacheClearListener = (cause: CacheClearCause) => void;
 
@@ -11,7 +12,7 @@ export type CacheClearSubscription = { dispose: () => void };
 
 export class BinaryResolver {
   private readonly locator: BinaryLocator;
-  private cachedBinaryPath: string | undefined;
+  private cachedBinary: ResolvedBinary | undefined;
   private cacheGeneration = 0;
   private readonly listeners = new Set<CacheClearListener>();
 
@@ -21,10 +22,10 @@ export class BinaryResolver {
 
   // Another window can delete the cached binary: after an update, the next start deletes old versions.
   async resolve(): Promise<BinaryResolution> {
-    if (this.cachedBinaryPath !== undefined && existsSync(this.cachedBinaryPath)) {
-      return { kind: "resolved", binaryPath: this.cachedBinaryPath };
+    if (this.cachedBinary !== undefined && existsSync(this.cachedBinary.binaryPath)) {
+      return this.cachedBinary;
     }
-    this.cachedBinaryPath = undefined;
+    this.cachedBinary = undefined;
     const generation = this.cacheGeneration;
     const resolution = await this.locator.locate();
     this.cacheWhenCurrent(resolution, generation);
@@ -32,7 +33,7 @@ export class BinaryResolver {
   }
 
   clearCache(cause: CacheClearCause): void {
-    this.cachedBinaryPath = undefined;
+    this.cachedBinary = undefined;
     this.cacheGeneration += 1;
     this.listeners.forEach((listener) => listener(cause));
   }
@@ -45,7 +46,7 @@ export class BinaryResolver {
   // A resolution that started before a cache clear can hold a path that is no longer correct.
   private cacheWhenCurrent(resolution: BinaryResolution, generation: number): void {
     if (resolution.kind === "resolved" && generation === this.cacheGeneration) {
-      this.cachedBinaryPath = resolution.binaryPath;
+      this.cachedBinary = resolution;
     }
   }
 }

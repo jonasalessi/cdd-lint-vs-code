@@ -1,8 +1,9 @@
 import type { AnalysisDependencies, ResolvedRun } from "./analysisDependencies";
 import { classifyRun } from "./classifyRun";
-import { recordOfOutcome, recordOfState, type DocumentRecord } from "./documentRecord";
+import { recordOfState, type DocumentRecord } from "./documentRecord";
 import { hasNoComma } from "./hasNoComma";
 import { relativePosixPath } from "./relativePosixPath";
+import { recordOfRun } from "./recordOfRun";
 import { reportRun } from "./reportRun";
 import type { CheckRequest } from "./runCddCheck";
 
@@ -28,12 +29,14 @@ async function checkAndReport(
     return undefined;
   }
   const outcome = classifyRun(run.result, request.relativePath);
-  reportRun({ request, result: run.result, outcome }, resolved, dependencies);
-  return recordOfOutcome(outcome);
+  const classifiedRun = { request, result: run.result, outcome };
+  reportRun(classifiedRun, resolved, dependencies);
+  return recordOfRun(classifiedRun, resolved.binary, dependencies);
 }
 
 function checkRequestOf(resolved: ResolvedRun): CheckRequest {
-  const { target, config, binaryPath } = resolved;
+  const { target, config, binary } = resolved;
   const relativePath = relativePosixPath(config.configDir, target.documentPath);
+  const { binaryPath } = binary;
   return { binaryPath, configDir: config.configDir, relativePath, signal: target.signal };
 }

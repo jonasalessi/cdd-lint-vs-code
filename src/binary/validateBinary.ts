@@ -3,12 +3,14 @@ import { isAbsolute } from "node:path";
 import { failureClassOf, type BinaryFailureClass } from "./binaryFailureClass";
 import { parseCddVersion } from "./parseCddVersion";
 
-// A cdd that runs, with a version that the extension does not support.
+// A cdd that runs, with a version outside the supported range.
 export type UnsupportedBinary = { binaryPath: string; versionToken: string };
+
+export type UnsupportedRelease = UnsupportedBinary & { isNewer: boolean };
 
 export type BinaryValidation =
   | { isValid: true; binaryPath: string; versionToken: string; isDevBuild: boolean }
-  | { isValid: false; failureClass: BinaryFailureClass; unsupported?: UnsupportedBinary };
+  | { isValid: false; failureClass: BinaryFailureClass; unsupported?: UnsupportedRelease };
 
 export type VersionRunOptions = {
   timeout: number;
@@ -79,9 +81,11 @@ function validateVersionRun(binaryPath: string, run: VersionRun): BinaryValidati
       isDevBuild: version.isDevBuild,
     };
   }
-  return version.kind === "unsupported-version"
-    ? { ...invalid(version.kind), unsupported: { binaryPath, versionToken: version.token } }
-    : invalid(version.kind);
+  if (version.kind === "not-cdd") {
+    return invalid(version.kind);
+  }
+  const { token: versionToken, isNewer } = version;
+  return { ...invalid(version.kind), unsupported: { binaryPath, versionToken, isNewer } };
 }
 
 function invalid(failureClass: BinaryFailureClass) {

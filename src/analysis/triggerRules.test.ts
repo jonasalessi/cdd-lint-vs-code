@@ -43,4 +43,8 @@ describe("isBinaryTrigger", () => {
   it("is false for a run that cannot start", () => {
     expect(isBinaryTrigger("run-start-failed")).toBe(false);
   });
+
+  it("is false for a report that is not readable, so that the analysis does not repeat", () => {
+    expect(isBinaryTrigger("report-not-readable")).toBe(false);
+  });
 });
