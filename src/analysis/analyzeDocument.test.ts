@@ -201,8 +201,8 @@ describe("analyzeDocument", () => {
     });
 
     it("sets not-applicable", async () => {
-      const stderr = `cdd: ${relativePath} is excluded by the configuration\n`;
-      checkRun = completedRun({ stderr, exitCode: 1 });
+      const message = `${relativePath} is excluded by the configuration`;
+      checkRun = completedRun({ stdout: JSON.stringify({ error: { message } }), exitCode: 1 });
 
       expect(await recordOfAnalysis()).toEqual(recordOfState("not-applicable"));
       expect(notifications).toEqual([]);
@@ -233,8 +233,8 @@ describe("analyzeDocument", () => {
     });
 
     it("sets error for a configuration error and notifies", async () => {
-      const stderr = "cdd: cdd.config.yaml is invalid:\nV3 [error]: limit\n";
-      checkRun = completedRun({ stderr, exitCode: 1 });
+      const error = { code: "E1002", message: "cdd.config.yaml\nV3 [error]: limit" };
+      checkRun = completedRun({ stdout: JSON.stringify({ error }), exitCode: 1 });
 
       expect(await recordOfAnalysis()).toEqual(recordOfState("error"));
       expect(notifications).toEqual([["configNotValid", configNotice]]);
@@ -247,7 +247,7 @@ describe("analyzeDocument", () => {
       ["a run that cannot start", { exitCode: null, startError: startError("ENOENT") }],
       [
         "a configuration that was deleted during the run",
-        { stderr: "cdd: config: stat cdd.config.yaml: no such file or directory\n", exitCode: 1 },
+        { stdout: '{"error":{"code":"E1001","message":"cdd.config.yaml"}}', exitCode: 1 },
       ],
     ];
 
@@ -312,11 +312,13 @@ describe("analyzeDocument", () => {
     });
 
     it("logs the stderr of a run with a configuration error", async () => {
-      checkRun = completedRun({ stderr: "cdd: config: a.yaml: yaml: line 2\n", exitCode: 1 });
+      const stdout = JSON.stringify({ error: { code: "E1002", message: "a.yaml: line 2" } });
+      const stderr = "cdd: [E1002] Configuration file is invalid: a.yaml: line 2\n";
+      checkRun = completedRun({ stdout, stderr, exitCode: 1 });
 
       await analyze();
 
-      expect(errorLines).toEqual(["stderr of the run: cdd: config: a.yaml: yaml: line 2"]);
+      expect(errorLines).toEqual([`stderr of the run: ${stderr.trimEnd()}`]);
     });
   });
 

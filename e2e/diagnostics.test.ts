@@ -138,8 +138,8 @@ suite("diagnostics", () => {
 
   test("a not-applicable response removes the diagnostic", async () => {
     const editor = await openSampleWithDiagnostic();
-    const stderr = "cdd: sample.ts is excluded by the configuration\n";
-    setFakeResponse({ stderr, exitCode: 1 });
+    const error = { message: "sample.ts is excluded by the configuration" };
+    setFakeResponse({ stdout: JSON.stringify({ error }), exitCode: 1 });
 
     await vscode.commands.executeCommand("cdd.analyzeCurrentFile");
 

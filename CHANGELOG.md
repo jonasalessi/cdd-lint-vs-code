@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.1 (not released)
+
+### Changed
+
+- The extension finds the cause of a failed run from the error document and the error code that `cdd` writes to stdout, and no longer from the text on stderr. `cdd` `v0.6.0` and earlier write no such document. With them, an excluded file and a configuration that is not valid show only `CDD: analysis failed`.
+
 ## 0.5.0 (2026-12-25)
 
 ### Changed

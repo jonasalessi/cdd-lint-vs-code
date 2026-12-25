@@ -1,4 +1,5 @@
 import { arrayOf, isBoolean, isNumber, isString, objectOf, oneOf, optional } from "./jsonChecks";
+import { parseJson } from "./parseJson";
 import type { CddReport } from "./report";
 
 // Validation covers only the fields that the extension reads (plan section 3.7).
@@ -38,12 +39,4 @@ const isReport = objectOf({ partial: isBoolean, blocked: isBoolean, files: array
 export function parseReport(stdout: string): CddReport | undefined {
   const candidate = parseJson(stdout);
   return isReport(candidate) ? (candidate as CddReport) : undefined;
-}
-
-function parseJson(text: string): unknown {
-  try {
-    return JSON.parse(text) as unknown;
-  } catch {
-    return undefined;
-  }
 }

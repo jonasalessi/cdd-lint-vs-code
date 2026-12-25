@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { classifyRun } from "./classifyRun";
 import type { CddFile, CddReport, CddUnit } from "./report";
 import type { RunResult } from "./runCddCheck";
+import type { RunFailure } from "./runFailure";
 
 const relativePath = "src/order.ts";
 
@@ -53,8 +54,8 @@ function runResult(changes: Partial<RunResult> = {}): RunResult {
   };
 }
 
-function classifyStderr(stderr: string) {
-  return classifyRun(runResult({ stderr, exitCode: 1 }), relativePath);
+function classifyError(error: RunFailure) {
+  return classifyRun(runResult({ stdout: JSON.stringify({ error }), exitCode: 1 }), relativePath);
 }
 
 describe("classifyRun", () => {
@@ -171,57 +172,31 @@ describe("classifyRun", () => {
     });
   });
 
-  describe("rule 6: the error line names a file that the configuration does not cover", () => {
-    it.each([
-      "cdd: src/order.ts is excluded by the configuration",
-      "cdd: src/order.ts: no configured language claims this file",
-      "cdd: ../order.ts is outside ., the directory of the configuration",
-    ])("gives not-applicable for %j", (errorLine) => {
-      expect(classifyStderr(`${errorLine}\n`)).toEqual({ kind: "not-applicable" });
+  describe("rule 6: the error document says why there is no report", () => {
+    it("gives not-applicable for a file that the configuration does not cover", () => {
+      const message = "src/order.ts is excluded by the configuration";
+
+      expect(classifyError({ message })).toEqual({ kind: "not-applicable" });
+    });
+
+    it("gives config-error for a configuration that is not valid", () => {
+      const message = "cdd.config.yaml\nV6 [error]: limit 0 must be >= 1";
+
+      expect(classifyError({ code: "E1002", message })).toEqual({ kind: "config-error" });
+    });
+
+    it("gives failed for a configuration that was deleted during the run", () => {
+      expect(classifyError({ code: "E1001", message: "cdd.config.yaml" })).toEqual({
+        kind: "failed",
+      });
     });
   });
 
-  describe("rule 7: the configuration was deleted during the run", () => {
-    it.each(["stat", "GetFileAttributesEx", "open"])(
-      "gives failed for the %s error of the configuration",
-      (call) => {
-        const stderr = `cdd: config: ${call} cdd.config.yaml: no such file or directory\n`;
+  describe("rule 7: all other cases", () => {
+    it("gives failed when cdd did not explain the failure", () => {
+      const run = runResult({ stderr: "panic: unexpected\n", exitCode: 2 });
 
-        expect(classifyStderr(stderr)).toEqual({ kind: "failed" });
-      },
-    );
-  });
-
-  describe("rule 8: the configuration is not valid", () => {
-    it("gives config-error for YAML that the CLI cannot parse", () => {
-      const stderr = "cdd: config: cdd.config.yaml: yaml: line 1: did not find expected ']'\n";
-
-      expect(classifyStderr(stderr)).toEqual({ kind: "config-error" });
-    });
-
-    it("gives config-error for a configuration of version 1", () => {
-      const stderr =
-        "cdd: config: cdd.config.yaml: version: got 1, want 2; run `cdd init --force`\n";
-
-      expect(classifyStderr(stderr)).toEqual({ kind: "config-error" });
-    });
-
-    it("gives config-error when validation lines follow the error line", () => {
-      const stderr = "cdd: cdd.config.yaml is invalid:\nV6 [error]: limit 0 must be >= 1\n";
-
-      expect(classifyStderr(stderr)).toEqual({ kind: "config-error" });
-    });
-  });
-
-  describe("rule 9: all other cases", () => {
-    it("gives failed for an unknown error line", () => {
-      const stderr = "cdd: src/order.ts: no such file or directory\n";
-
-      expect(classifyStderr(stderr)).toEqual({ kind: "failed" });
-    });
-
-    it("gives failed when stderr has no error line", () => {
-      expect(classifyStderr("warning: something\n")).toEqual({ kind: "failed" });
+      expect(classifyRun(run, relativePath)).toEqual({ kind: "failed" });
     });
 
     it("gives failed for stdout that is not JSON", () => {
@@ -237,16 +212,5 @@ describe("classifyRun", () => {
       expect(invalidReport).toContain('"total":"11"');
       expect(classifyRun(run, relativePath)).toEqual({ kind: "failed" });
     });
-  });
-
-  it("uses the last error line of stderr", () => {
-    const stderr = [
-      "cdd: config: cdd.config.yaml: yaml: line 1",
-      "warning: note",
-      "cdd: src/order.ts is excluded by the configuration",
-      "",
-    ].join("\r\n");
-
-    expect(classifyStderr(stderr)).toEqual({ kind: "not-applicable" });
   });
 });

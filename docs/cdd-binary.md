@@ -23,6 +23,8 @@ A newer release can change its report. When the extension cannot read the report
 - For a binary that the extension found, the status is `CDD: cdd v0.7.0 is not supported`, and an error names the version and the path, with the actions `Install` and `Select Binary`. If you install the managed binary, the extension uses it.
 - For a binary from `cdd.binaryPath`, the status is `CDD: configured binary not valid`.
 
+A failure that has another cause does not count as a report that the extension cannot read. For example, when `cdd.config.yaml` was deleted during the run or `cdd` has no permission to read the file, the status is `CDD: analysis failed`. `cdd` names the cause with a code of the [error reference](https://github.com/jonasalessi/cdd-lint/blob/main/docs/errors.md), and the `CDD` Output Channel logs the code, the next step and a link.
+
 The extension cannot detect a newer release that keeps the form of the report but changes the meaning of a value. This is why a binary in the tested range wins when there is one.
 
 ### A release earlier than `v0.5.0`

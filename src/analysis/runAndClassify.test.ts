@@ -97,18 +97,18 @@ describe("runAndClassify with a release newer than the tested range", () => {
   });
 
   it("gives unsupported-binary for a flag that the release does not know", async () => {
-    const result = { stderr: "cdd: unknown flag: --explain\n", exitCode: 1 };
+    const error = { code: "E1003", message: "unknown flag: --explain" };
+    const result = { stdout: JSON.stringify({ error }), exitCode: 1 };
 
     expect((await recordOf(discovered, result))?.state).toBe("unsupported-binary");
   });
 
   it.each([
-    ["the file was deleted", "cdd: order.ts: no such file or directory"],
-    ["the file is not readable", "cdd: analyze order.ts: open order.ts: permission denied"],
-    ["the configuration was deleted", "cdd: config: stat cdd.config.yaml: no such file"],
-    ["the configuration is not readable", "cdd: config: open cdd.config.yaml: permission denied"],
-  ])("gives error and does not blame the version when %s", async (_case, errorLine) => {
-    const result = { stderr: `${errorLine}\n`, exitCode: 1 };
+    ["the file was deleted", { message: "order.ts: no such file or directory" }],
+    ["the file is not readable", { code: "E2001", message: "analyze order.ts: open order.ts" }],
+    ["the configuration was deleted", { code: "E1001", message: "cdd.config.yaml" }],
+  ])("gives error and does not blame the version when %s", async (_case, error) => {
+    const result = { stdout: JSON.stringify({ error }), exitCode: 1 };
 
     expect(await recordOf(discovered, result)).toEqual(recordOfState("error"));
     expect(events).toEqual([]);
@@ -131,7 +131,7 @@ describe("runAndClassify with a release newer than the tested range", () => {
   });
 
   it("gives error and the configuration notice for a configuration error", async () => {
-    const result = { stderr: "cdd: config: a.yaml: yaml: line 2\n", exitCode: 1 };
+    const result = { stdout: '{"error":{"code":"E1002","message":"a.yaml"}}', exitCode: 1 };
 
     expect(await recordOf(discovered, result)).toEqual(recordOfState("error"));
     expect(events).toEqual([["configNotValid"]]);

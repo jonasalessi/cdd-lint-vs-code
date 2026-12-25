@@ -3,9 +3,12 @@ import { describe, expect, it } from "vitest";
 import { classifyRun } from "@app/analysis/classifyRun";
 import { parseReport } from "@app/analysis/parseReport";
 import type { RunResult } from "@app/analysis/runCddCheck";
+import { parseFailure } from "@app/analysis/runFailure";
 import type { RunOutcome } from "@app/analysis/runOutcome";
+import { cddBinaryPath } from "./cddBinaryPath";
 import { runCompletedCheck } from "./completedCheck";
 import { copyFixture, removeFixtureCopy } from "./fixtureCopy";
+import { runCdd } from "./runCdd";
 
 type FixtureRun = {
   fixture: string;
@@ -21,7 +24,9 @@ type ReportRow = FixtureRun & {
 
 type ErrorRow = FixtureRun & {
   row: string;
-  errorLine: RegExp;
+  // The code is absent for a failure that is not in docs/errors.md of cdd-lint.
+  code?: string;
+  message: RegExp;
   outcome: RunOutcome;
 };
 
@@ -170,14 +175,14 @@ const errorRows: ErrorRow[] = [
     row: "file excluded by exclude",
     fixture: "file-excluded",
     relativePath: "src/excluded/order.ts",
-    errorLine: /^cdd: src\/excluded\/order\.ts is excluded by the configuration$/,
+    message: /^src\/excluded\/order\.ts is excluded by the configuration$/,
     outcome: { kind: "not-applicable" },
   },
   {
     row: "language not configured",
     fixture: "language-not-configured",
     relativePath: "src/main.go",
-    errorLine: /^cdd: src\/main\.go: no configured language claims this file$/,
+    message: /^src\/main\.go: no configured language claims this file$/,
     outcome: { kind: "not-applicable" },
   },
   {
@@ -185,43 +190,47 @@ const errorRows: ErrorRow[] = [
     fixture: "file-outside-config-dir",
     configDir: "project",
     relativePath: "../order.ts",
-    errorLine: /^cdd: \.\.\/order\.ts is outside \., the directory of the configuration$/,
+    message: /^\.\.\/order\.ts is outside \., the directory of the configuration$/,
+    code: "E1003",
     outcome: { kind: "not-applicable" },
   },
   {
     row: "file does not exist",
     fixture: "file-missing",
     relativePath: "src/missing.ts",
-    errorLine: /^cdd: src\/missing\.ts: /,
+    message: /^src\/missing\.ts: /,
     outcome: { kind: "failed" },
   },
   {
     row: "configuration missing",
     fixture: "config-missing",
     relativePath: "src/order.ts",
-    // Go names stat GetFileAttributesEx on Windows.
-    errorLine: /^cdd: config: (stat|GetFileAttributesEx) cdd\.config\.yaml: /,
+    message: /^cdd\.config\.yaml$/,
+    code: "E1001",
     outcome: { kind: "failed" },
   },
   {
     row: "configuration is invalid YAML",
     fixture: "config-invalid-yaml",
     relativePath: "src/order.ts",
-    errorLine: /^cdd: config: cdd\.config\.yaml: yaml: /,
+    message: /^cdd\.config\.yaml: yaml: /,
+    code: "E1002",
     outcome: { kind: "config-error" },
   },
   {
     row: "configuration of version 1",
     fixture: "config-version-1",
     relativePath: "src/order.ts",
-    errorLine: /^cdd: config: cdd\.config\.yaml: version: got 1, want 2; run `cdd init --force`/,
+    message: /^cdd\.config\.yaml: version: got 1, want 2$/,
+    code: "E1002",
     outcome: { kind: "config-error" },
   },
   {
     row: "configuration fails validation",
     fixture: "config-fails-validation",
     relativePath: "src/order.ts",
-    errorLine: /^cdd: cdd\.config\.yaml is invalid:$/,
+    message: /^cdd\.config\.yaml\nV\d+ \[error\]: /,
+    code: "E1002",
     outcome: { kind: "config-error" },
   },
 ];
@@ -308,7 +317,9 @@ describe("cdd check, rows of plan section 2.2 with a report on stdout", () => {
     const run = await runInFixtureCopy(orderRun("config-timeout"));
 
     expect(parseReport(run.stdout)?.partial).toBe(true);
-    expect(cddLines(run.stderr).at(-1)).toMatch(/^cdd: timeout of .+ elapsed; /);
+    expect(cddLines(run.stderr).at(-1)).toMatch(
+      /^cdd: \[E2002\] Analysis timeout: timeout of .+ elapsed; /,
+    );
   });
 });
 
@@ -317,15 +328,23 @@ describe("cdd check, rows of plan section 2.2 with an error", () => {
     const { run, outcome } = await classifyFixture(errorRow);
 
     expect(run.exitCode).toBe(1);
-    expect(run.stdout).toBe("");
-    expect(cddLines(run.stderr).at(-1)).toMatch(errorRow.errorLine);
+    const failure = parseFailure(run.stdout);
+    expect(failure?.code).toBe(errorRow.code);
+    expect(failure?.message).toMatch(errorRow.message);
     expect(outcome).toEqual(errorRow.outcome);
   });
 
-  it("configuration fails validation: V lines follow the error line", async () => {
-    const run = await runInFixtureCopy(orderRun("config-fails-validation"));
+  it("a flag that cdd does not know is invalid usage, also before --format", async () => {
+    const run = await runCdd({
+      binaryPath: cddBinaryPath(),
+      cwd: process.cwd(),
+      args: ["check", "--unknown", "--format", "json"],
+    });
 
-    expect(run.stderr).toMatch(/^V\d+ \[error\]: /m);
+    expect(run.exitCode).toBe(1);
+    expect(parseFailure(run.stdout)).toEqual(
+      expect.objectContaining({ code: "E1003", message: "unknown flag: --unknown" }),
+    );
   });
 });
 
