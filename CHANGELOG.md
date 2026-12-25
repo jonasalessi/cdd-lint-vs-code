@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.1 (not released)
+## 0.4.1 (2026-12-25)
 
 ### Fixed
 
