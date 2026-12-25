@@ -48,8 +48,8 @@ A binary with a version older than the range also gets this offer, so a new exte
 
 The next step depends on the binary in use:
 
-- **The managed binary.** With `prompt`, the notification `CDD vX.Y.Z is available.` shows the actions `Update` and `Skip this version`. With `auto`, the extension installs the update with no question. The update downloads the archive for the platform of the extension host, checks its SHA-256, and runs `cdd version` on the new binary before it uses it. The new version goes into its own folder, and the extension deletes the older folders at the next start. A window that is already open then uses the newest valid version.
-- **A binary from `cdd.binaryPath` or `PATH`.** The extension never replaces it. The notification tells you how to upgrade it, from the location of the binary: `brew upgrade cdd`, the cdd-lint install script, or `go install github.com/jonasalessi/cdd-lint/cmd/cdd@latest`.
+- **The managed binary.** With `prompt`, the notification `CDD vX.Y.Z is available.` shows the actions `Update` and `Skip this version`. With `auto`, the extension installs the update with no question. The update downloads the archive for the platform of the extension host, checks its SHA-256, and runs `cdd version` on the new binary before it uses it. The new version goes into its own folder, and the extension deletes the older folders at the next start, except the folder that holds the binary in `cdd.binaryPath`. A window that is already open then uses the newest valid version.
+- **A binary from `cdd.binaryPath` or `PATH`.** The extension never replaces it, also when `cdd.binaryPath` is a path in the storage folder of the extension. The notification tells you how to upgrade it, from the location of the binary: `brew upgrade cdd`, the cdd-lint install script, or `go install github.com/jonasalessi/cdd-lint/cmd/cdd@latest`.
 
 If the check, the download or the installation fails, the current binary stays and the extension shows no error. The `CDD` Output Channel logs the reason.
 

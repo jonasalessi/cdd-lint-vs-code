@@ -9,6 +9,7 @@ export type UpdateFlow = UpdateInstall & {
   state: UpdateState;
   now: () => number;
   resolveBinaryPath: () => Promise<string | undefined>;
+  getBinaryPathSetting: () => string;
   ask: (message: string, actions: string[]) => PromiseLike<string | undefined>;
 };
 

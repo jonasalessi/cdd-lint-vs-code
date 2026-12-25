@@ -13,9 +13,12 @@ export function availableMessage(tag: string): string {
 }
 
 // The extension updates only the managed binary. It never replaces a binary from cdd.binaryPath
-// or PATH, also in the "auto" mode: for those it tells how to upgrade.
+// or PATH, also in the "auto" mode: for those it tells how to upgrade. A path in cdd.binaryPath is
+// the choice of the user, also when it is in the folder of the managed binaries.
 export function offer(tag: string, current: CurrentBinary, flow: UpdateFlow): Promise<void> {
-  const isManaged = current.binaryPath.startsWith(join(flow.storageDir, "bin") + sep);
+  const isManaged =
+    flow.getBinaryPathSetting() === "" &&
+    current.binaryPath.startsWith(join(flow.storageDir, "bin") + sep);
   return isManaged ? offerUpdate(tag, flow) : adviseUpgrade(tag, current, flow);
 }
 

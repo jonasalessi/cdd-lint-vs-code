@@ -28,6 +28,7 @@ type FlowOptions = {
   mode?: UpdateMode;
   answer?: string;
   binaryPath?: string;
+  binaryPathSetting?: string;
   execFile?: ExecFileFunction;
   httpsGet?: HttpsGetFunction;
 };
@@ -105,6 +106,7 @@ describe("checkForUpdate", () => {
       },
       now: () => 1_000,
       resolveBinaryPath: () => Promise.resolve(options.binaryPath ?? managedPath),
+      getBinaryPathSetting: () => options.binaryPathSetting ?? "",
       ask: (message, actions) => {
         asks.push({ message, actions });
         return Promise.resolve(options.answer);
@@ -276,6 +278,24 @@ describe("checkForUpdate", () => {
     expect(requestedUrls).toEqual([latestReleaseUrl]);
     expect(updatedEvents).toBe(0);
   });
+
+  it.each(["prompt", "auto"] as const)(
+    "requirement 10: never replaces a binary from cdd.binaryPath in the managed folder with %s",
+    async (mode) => {
+      await checkForUpdate(flowWith({ mode, binaryPathSetting: managedPath, answer: "Update" }));
+
+      expect(asks).toEqual([
+        {
+          message:
+            "CDD v0.5.1 is available. Upgrade it from https://github.com/jonasalessi/cdd-lint/releases.",
+          actions: ["Skip this version"],
+        },
+      ]);
+      expect(requestedUrls).toEqual([latestReleaseUrl]);
+      asks = [];
+      await expectNoUpdate();
+    },
+  );
 
   it("checks nothing when no valid binary is in use", async () => {
     await checkForUpdate(flowWith({ binaryPath: join(tempDir, "missing", "cdd") }));
