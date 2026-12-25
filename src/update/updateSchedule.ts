@@ -17,13 +17,19 @@ export const checkIntervalMs = 24 * 60 * 60 * 1000;
 // globalState is shared by all windows, so all windows together send at most one request a day.
 export async function latestKnownTag(schedule: UpdateSchedule): Promise<string> {
   const lastCheck = lastCheckOf(schedule.state);
-  if (lastCheck !== undefined && schedule.now() - lastCheck.checkedAt < checkIntervalMs) {
+  if (lastCheck !== undefined && isRecent(lastCheck, schedule.now())) {
     return lastCheck.latestTag;
   }
   const checkedAt = schedule.now();
   const latestTag = await schedule.fetchTag();
   await schedule.state.update(lastCheckKey, { checkedAt, latestTag } satisfies LastCheck);
   return latestTag;
+}
+
+// A date in the future comes from a clock that was ahead during the check, so it is not recent.
+function isRecent(lastCheck: LastCheck, now: number): boolean {
+  const ageMs = now - lastCheck.checkedAt;
+  return ageMs >= 0 && ageMs < checkIntervalMs;
 }
 
 function lastCheckOf(state: UpdateState): LastCheck | undefined {

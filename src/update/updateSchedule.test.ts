@@ -47,6 +47,23 @@ describe("latestKnownTag", () => {
     });
   });
 
+  it.each([
+    ["1 ms", 1],
+    ["30 days", 30 * checkIntervalMs],
+  ])(
+    "requirement 1: reads the tag again when the stored date is %s in the future",
+    async (_distance, aheadMs) => {
+      storedValues.set(lastCheckKey, { checkedAt: 1_000 + aheadMs, latestTag: "v0.4.0" });
+
+      expect(await knownTagAt(1_000)).toBe("v0.4.1");
+      expect(fetchCount).toBe(1);
+      expect(storedValues.get(lastCheckKey)).toEqual({ checkedAt: 1_000, latestTag: "v0.4.1" });
+
+      expect(await knownTagAt(1_000 + checkIntervalMs - 1)).toBe("v0.4.1");
+      expect(fetchCount).toBe(1);
+    },
+  );
+
   it("reads the tag again when the stored value has another shape", async () => {
     storedValues.set(lastCheckKey, { checkedAt: "yesterday" });
 

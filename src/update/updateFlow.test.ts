@@ -20,6 +20,7 @@ import { latestReleaseUrl } from "./latestReleaseTag";
 import { checksumsUrlOf } from "./updateAssetOf";
 import { skippedTagKey } from "./skippedVersion";
 import { checkForUpdate } from "./updateFlow";
+import { checkIntervalMs, lastCheckKey } from "./updateSchedule";
 import type { UpdateFlow, UpdateMode } from "./updateTypes";
 
 type Ask = { message: string; actions: string[] };
@@ -133,6 +134,16 @@ describe("checkForUpdate", () => {
     expect(requestedUrls).toEqual([]);
     expect(storedValues.size).toBe(0);
     await expectNoUpdate();
+  });
+
+  it("requirement 1: checks again when the date of the last check is in the future", async () => {
+    const checkedAt = 1_000 + 30 * checkIntervalMs;
+    storedValues.set(lastCheckKey, { checkedAt, latestTag: "v0.5.0" });
+
+    await checkForUpdate(flowWith());
+
+    expect(requestedUrls).toEqual([latestReleaseUrl]);
+    expect(asks.map((ask) => ask.message)).toEqual(["CDD v0.5.1 is available."]);
   });
 
   it("requirement 3: offers a later release with the actions Update and Skip this version", async () => {
