@@ -163,6 +163,48 @@ describe("installManagedBinary", () => {
       });
     });
 
+    it("requirement 6: keeps the folder that another installation completes after the check", async () => {
+      const served = serveTarGz(goodTarEntries);
+      await writeStorageFile(storageDir, "bin/v0.6.0/cdd", "invalid binary");
+      const otherOutcomes: InstallOutcome[] = [];
+      const completeOtherInstallation = async () => {
+        otherOutcomes.push((await install(served)).outcome);
+        await writeStorageFile(storageDir, "bin/v0.6.0/marker", "the folder of the other window");
+      };
+      // The first check of the target says "not valid", but only after the other installation.
+      const outdatedCheck: ExecFileFunction = (file, args, options, callback) => {
+        if (file.includes("staging-") || otherOutcomes.length > 0) {
+          return everyBinaryIsValid(file, args, options, callback);
+        }
+        return completeOtherInstallation().then(() =>
+          noBinaryIsValid(file, args, options, callback),
+        );
+      };
+
+      const { outcome } = await install(served, { execFile: outdatedCheck });
+
+      expect([outcome, ...otherOutcomes]).toEqual([{ kind: "installed" }, { kind: "installed" }]);
+      expect(await storageContentOf(storageDir)).toEqual({
+        "bin/": "",
+        "bin/v0.6.0/": "",
+        "bin/v0.6.0/cdd": binaryContent,
+        "bin/v0.6.0/marker": "the folder of the other window",
+      });
+    });
+
+    it("replaces a file at the path of the version folder", async () => {
+      await writeStorageFile(storageDir, "bin/v0.6.0", "a file, not a directory");
+
+      const { outcome } = await install(serveTarGz(goodTarEntries));
+
+      expect(outcome).toEqual({ kind: "installed" });
+      expect(await storageContentOf(storageDir)).toEqual({
+        "bin/": "",
+        "bin/v0.6.0/": "",
+        "bin/v0.6.0/cdd": binaryContent,
+      });
+    });
+
     it("replaces a directory at the target path", async () => {
       await writeStorageFile(storageDir, "bin/v0.6.0/cdd/file", "the target is a directory");
 
