@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
 import type { BinaryFailureClass } from "./binaryFailureClass";
+import { newerReleaseOf } from "./unsupportedRelease";
 import { validateBinary, type ExecFileFunction } from "./validateBinary";
 
 export function registerSelectBinaryCommand(execFile: ExecFileFunction): vscode.Disposable {
@@ -12,7 +13,7 @@ async function selectBinary(execFile: ExecFileFunction): Promise<void> {
     return;
   }
   const validation = await validateBinary(selectedPath, execFile);
-  await (validation.isValid
+  await (validation.isValid || newerReleaseOf(validation) !== undefined
     ? saveBinaryPath(selectedPath)
     : showInvalidSelection(validation.failureClass));
 }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0 (not released)
+
+### Changed
+
+- A `cdd` release newer than the tested range is used when the extension finds no tested one, or when it is in `cdd.binaryPath`. Before, the extension rejected each release from `v0.7.0` up. If the extension cannot read the report of such a release, the status tells that the version is not supported (#27).
+
 ## 0.4.1 (2026-12-25)
 
 ### Fixed

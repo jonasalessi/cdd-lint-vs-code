@@ -191,7 +191,6 @@ describe("BinaryResolver", () => {
       ["timeout", timeoutResponse],
       ["not-cdd", { stdout: "git version 2.45.0\n" }],
       ["unsupported-version", { stdout: "cdd v0.0.9\n" }],
-      ["unsupported-version", { stdout: "cdd v0.7.0\n" }],
     ] as const)("gives the failure class %s", async (failureClass, response) => {
       binaryPathSetting = configuredPath;
       fake.respond(configuredPath, response);
@@ -224,6 +223,7 @@ describe("BinaryResolver", () => {
       expect(infoMessages).toContain(
         `Binary candidate cdd on PATH (${cddOnPath}): unsupported-version`,
       );
+      expect(warnMessages).toEqual([]);
     });
 
     it("logs the failure class of each invalid candidate", async () => {
@@ -244,14 +244,14 @@ describe("BinaryResolver", () => {
       expect(startedFiles()).toEqual([managedPath]);
     });
 
-    it("gives the first unsupported version when no candidate is valid", async () => {
-      putOnPath(cddOnPath, { stdout: "cdd v0.7.0\n" });
+    it("gives the first unsupported version when each one is earlier than v0.5.0", async () => {
+      putOnPath(cddOnPath, { stdout: "cdd v0.4.1\n" });
       putOnPath(cddLintOnPath, { stdout: "cdd v0.4.0\n" });
 
       expect(await createResolver().resolve()).toEqual({
         kind: "unsupported-binary",
         binaryPath: cddOnPath,
-        versionToken: "v0.7.0",
+        versionToken: "v0.4.1",
       });
     });
 
@@ -264,6 +264,53 @@ describe("BinaryResolver", () => {
         binaryPath: managedPath,
         versionToken: "v0.4.0",
       });
+    });
+  });
+
+  describe("a release newer than the tested range", () => {
+    const newerResponse: FakeResponse = { stdout: "cdd v0.7.0\n" };
+
+    function newerBinary(binaryPath: string, isConfigured: boolean) {
+      return {
+        kind: "resolved",
+        binaryPath,
+        untested: { versionToken: "v0.7.0", isConfigured },
+      };
+    }
+
+    it("is used when no candidate is valid, also from the cache", async () => {
+      putOnPath(cddOnPath, newerResponse);
+      const resolver = createResolver();
+
+      expect(await resolver.resolve()).toEqual(newerBinary(cddOnPath, false));
+      expect(await resolver.resolve()).toEqual(newerBinary(cddOnPath, false));
+      expect(startedFiles()).toEqual([cddOnPath, managedPath]);
+    });
+
+    it("wins over an earlier unsupported release that comes first", async () => {
+      putOnPath(cddOnPath, { stdout: "cdd v0.4.0\n" });
+      putOnPath(cddLintOnPath, newerResponse);
+
+      expect(await createResolver().resolve()).toEqual(newerBinary(cddLintOnPath, false));
+    });
+
+    it("is used from cdd.binaryPath, also when a valid cdd is on PATH", async () => {
+      putOnPath(cddOnPath, validResponse);
+      fake.respond(configuredPath, newerResponse);
+      binaryPathSetting = configuredPath;
+
+      expect(await createResolver().resolve()).toEqual(newerBinary(configuredPath, true));
+    });
+
+    it("logs one warning with the path and the version", async () => {
+      putOnPath(cddOnPath, newerResponse);
+
+      await createResolver().resolve();
+
+      expect(warnMessages).toEqual([
+        `The extension uses ${cddOnPath}, but cdd v0.7.0 is newer than the tested range: ` +
+          "v0.5.0 or later and earlier than v0.7.0",
+      ]);
     });
   });
 
@@ -365,7 +412,7 @@ describe("BinaryResolver", () => {
       deleteFile(cddOnPath);
       await resolver.resolve();
 
-      putOnPath(cddOnPath, { stdout: "cdd v0.7.0\n" });
+      putOnPath(cddOnPath, { stdout: "cdd v0.4.0\n" });
 
       expect(await resolver.resolve()).toEqual({
         kind: "invalid-binary",

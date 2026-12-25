@@ -1,8 +1,9 @@
-import { isInSupportedRange } from "./supportedRange";
+import type { ReleaseVersion } from "./releaseVersion";
+import { isInSupportedRange, isNewerThanSupportedRange } from "./supportedRange";
 
 export type CddVersion =
   | { kind: "supported"; token: string; isDevBuild: boolean }
-  | { kind: "unsupported-version"; token: string }
+  | { kind: "unsupported-version"; token: string; isNewer: boolean }
   | { kind: "not-cdd" };
 
 const versionLinePattern = /^cdd (\S+)( .*)?$/;
@@ -18,16 +19,18 @@ function classifyToken(token: string): CddVersion {
   if (token.startsWith("dev")) {
     return { kind: "supported", token, isDevBuild: true };
   }
-  return isSupportedRelease(token)
-    ? { kind: "supported", token, isDevBuild: false }
-    : { kind: "unsupported-version", token };
-}
-
-function isSupportedRelease(token: string): boolean {
   const match = releaseTokenPattern.exec(token);
-  return match !== null && isInSupportedRange(releaseNumbersOf(match));
+  return match === null
+    ? { kind: "unsupported-version", token, isNewer: false }
+    : classifyRelease(token, releaseNumbersOf(match));
 }
 
-function releaseNumbersOf(match: RegExpExecArray): readonly [number, number, number] {
+function classifyRelease(token: string, numbers: ReleaseVersion["numbers"]): CddVersion {
+  return isInSupportedRange(numbers)
+    ? { kind: "supported", token, isDevBuild: false }
+    : { kind: "unsupported-version", token, isNewer: isNewerThanSupportedRange(numbers) };
+}
+
+function releaseNumbersOf(match: RegExpExecArray): ReleaseVersion["numbers"] {
   return [Number(match[1]), Number(match[2]), Number(match[3])];
 }

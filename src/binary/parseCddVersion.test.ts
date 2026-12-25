@@ -29,16 +29,24 @@ describe("parseCddVersion", () => {
   );
 
   it.each(["v0.7.0", "v0.7.0-rc1", "v0.10.0", "v1.0.0", "v2.3.4-rc1"])(
-    "gives unsupported-version for the release %s, from v0.7.0 up",
+    "gives unsupported-version and isNewer for the release %s, from v0.7.0 up",
     (token) => {
-      expect(parseCddVersion(`cdd ${token}\n`)).toEqual({ kind: "unsupported-version", token });
+      expect(parseCddVersion(`cdd ${token}\n`)).toEqual({
+        kind: "unsupported-version",
+        token,
+        isNewer: true,
+      });
     },
   );
 
   it.each(["v0.4.9", "v0.4.0", "v0.1.0", "v0.0.99", "v0.5", "vnext", "0.5.0", "1.2.3"])(
     "gives unsupported-version for the token %s",
     (token) => {
-      expect(parseCddVersion(`cdd ${token}\n`)).toEqual({ kind: "unsupported-version", token });
+      expect(parseCddVersion(`cdd ${token}\n`)).toEqual({
+        kind: "unsupported-version",
+        token,
+        isNewer: false,
+      });
     },
   );
 

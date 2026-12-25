@@ -1,7 +1,11 @@
 import { findOnPath } from "./findOnPath";
 import { managedBinaryCandidates } from "./managedVersions";
-import { logValidation, type BinaryLog } from "./binaryLog";
-import { failedDiscoveryOf, type BinaryResolution } from "./binaryResolution";
+import { logUntestedBinary, logValidation, type BinaryLog } from "./binaryLog";
+import {
+  resolutionOfConfigured,
+  resolutionOfRejected,
+  type BinaryResolution,
+} from "./binaryResolution";
 import { validateBinary, type BinaryValidation, type ExecFileFunction } from "./validateBinary";
 
 export type BinaryLocatorDependencies = {
@@ -21,16 +25,17 @@ type Candidate = {
 export class BinaryLocator {
   constructor(private readonly dependencies: BinaryLocatorDependencies) {}
 
-  locate(): Promise<BinaryResolution> {
+  async locate(): Promise<BinaryResolution> {
     const configuredPath = this.dependencies.getBinaryPathSetting();
-    return configuredPath === "" ? this.discover() : this.resolveConfigured(configuredPath);
+    const resolution = await (configuredPath === ""
+      ? this.discover()
+      : this.resolveConfigured(configuredPath));
+    logUntestedBinary(this.dependencies.log, resolution);
+    return resolution;
   }
 
   private async resolveConfigured(configuredPath: string): Promise<BinaryResolution> {
-    const validation = await this.validate("cdd.binaryPath", configuredPath);
-    return validation.isValid
-      ? { kind: "resolved", binaryPath: validation.binaryPath }
-      : { kind: "invalid-binary", failureClass: validation.failureClass };
+    return resolutionOfConfigured(await this.validate("cdd.binaryPath", configuredPath));
   }
 
   private async discover(): Promise<BinaryResolution> {
@@ -42,7 +47,7 @@ export class BinaryLocator {
       }
       rejected.push(validation);
     }
-    return failedDiscoveryOf(rejected);
+    return resolutionOfRejected(rejected);
   }
 
   private async discoveryCandidates(): Promise<Candidate[]> {

@@ -157,14 +157,14 @@ describe("analyzeDocument", () => {
     });
 
     it("sets unsupported-binary with the version and starts no run", async () => {
-      binaryResolution = { kind: "unsupported-binary", binaryPath, versionToken: "v0.7.0" };
+      binaryResolution = { kind: "unsupported-binary", binaryPath, versionToken: "v0.4.0" };
 
       expect(await recordOfAnalysis()).toEqual({
         ...recordOfState("unsupported-binary"),
-        detail: "v0.7.0",
+        detail: "v0.4.0",
       });
       expect(checkRequests).toEqual([]);
-      expect(notifications).toEqual([["unsupportedBinary", "v0.7.0"]]);
+      expect(notifications).toEqual([["unsupportedBinary", "v0.4.0"]]);
     });
 
     it("sets invalid-binary and starts no run", async () => {
