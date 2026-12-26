@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.1 (not released)
+
+### Changed
+
+- The `tar` library, which extracts the archive of the managed binary, is version 8.1.12.
+
 ## 0.6.0 (2026-12-26)
 
 ### Changed
