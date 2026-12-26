@@ -28,7 +28,12 @@ describe("problemOfFailure", () => {
   it.each([
     "https://evil.example/errors.md",
     "https://github.com/jonasalessi/cdd-lint.evil.example/",
+    "https://github.com/jonasalessi/cdd-lint/../../evil/repo",
+    "https://github.com/jonasalessi/cdd-lint/%2e%2e/%2e%2e/evil/repo",
+    "https://github.com/jonasalessi/cdd-lint/..\\..\\evil\\repo",
+    "https://github.com@evil.example/jonasalessi/cdd-lint/",
     "command:workbench.action.terminal.new",
+    "not a link",
   ])("does not use the link %s", (link) => {
     const problem = problemOfFailure({ message: "x", docs_url: link });
 

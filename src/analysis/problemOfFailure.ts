@@ -14,7 +14,13 @@ export function problemOfFailure(failure: RunFailure): Problem {
     title: title ?? fallback.title,
     message,
     hint: hint ?? fallback.hint,
-    // The user can open this link, so it must go to the documentation of cdd.
-    docsUrl: docsUrl?.startsWith(cddRepositoryUrl) ? docsUrl : fallback.docsUrl,
+    docsUrl: cddDocsUrlOf(docsUrl) ?? fallback.docsUrl,
   };
+}
+
+// The user can open this link, so it must go to the repository of cdd. The normalized URL is
+// compared, because dot segments such as `/../../` can leave the repository.
+function cddDocsUrlOf(link = ""): string | undefined {
+  const url = URL.canParse(link) ? new URL(link).href : "";
+  return url.startsWith(cddRepositoryUrl) ? url : undefined;
 }
