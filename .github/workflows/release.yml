@@ -72,7 +72,7 @@ jobs:
   publish-marketplace:
     needs: release
     runs-on: ubuntu-latest
-    # The maintainer approves each run of this environment, which holds VSCE_PAT.
+    # The maintainer approves each run of this environment.
     environment: release
     permissions:
       contents: read

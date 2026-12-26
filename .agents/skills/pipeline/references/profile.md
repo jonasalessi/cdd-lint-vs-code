@@ -7,7 +7,7 @@
 | Project | CDD Lint (`cdd-lint-vscode`, Marketplace ID `jonasalessi.cdd-lint-vscode`) |
 | Trusted instructions | `CONTRIBUTING.md`, `README.md` |
 | Default branch | `main` |
-| Branch protection | ruleset on `main`: no direct push, no force push, no deletion; a merge needs green `verify` on the three platforms, the approval of the maintainer on the last push and resolved conversations; ruleset on `v*` tags: only the maintainer can create a `v*` tag: give them the tag commands and wait; the bot account bypasses neither |
+| Branch protection | changes reach `main` only through a PR; a merge needs green `verify` on the three platforms, resolved conversations and the approval of the maintainer on the last push; only the maintainer creates a `v*` tag: give them the tag commands and wait |
 | Branch naming | `<type>/<slug>`, `<type>` a Conventional Commits type (`ci/fix-windows-and-actions`); dependency bumps on `chore/bump-deps` |
 | Commit convention | Conventional Commits `<type>(<scope>): <subject>`, imperative, lowercase; types `feat`, `fix`, `docs`, `test`, `ci`, `chore`; scope is the feature folder under `src/` (`binary`, `install`, `icp-details`); no `Co-Authored-By` or agent trailer |
 | Merge strategy | rebase, `gh pr merge <N> --rebase --delete-branch` after the maintainer approves; `--squash` with a conforming subject when the commits break the convention; `main` has no merge commits |
@@ -37,7 +37,7 @@
 | Fact | Value |
 | --- | --- |
 | Changelog | `CHANGELOG.md`, Keep a Changelog; next version under `## X.Y.Z (not released)` with `### Added`, `### Changed`, `### Fixed`, `### Removed`; **Breaking** marks a changed setting, command ID or supported `cdd` range; release replaces `(not released)` with `(YYYY-MM-DD)`; no compare links |
-| Release mechanism | workflow `Release` (`.github/workflows/release.yml`) on a pushed `vX.Y.Z` tag that must equal `v` + `package.json` `version`; bump with `npm version X.Y.Z --no-git-tag-version` and the VSIX name in `CONTRIBUTING.md`, commit `chore(release): X.Y.Z` through a PR; only the maintainer can create a `v*` tag: give them the tag commands and wait; the workflow runs the gate, publishes the GitHub Release with `cdd-lint-vscode-X.Y.Z.vsix`, job `publish-marketplace` waits for the maintainer to approve the `release` environment, then publishes it with `VSCE_PAT` (skips with a notice when the secret is missing); verify with `gh release view vX.Y.Z` and `npx vsce show jonasalessi.cdd-lint-vscode --json`; does not publish on a push to `main` |
+| Release mechanism | workflow `Release` (`.github/workflows/release.yml`) on a pushed `vX.Y.Z` tag that must equal `v` + `package.json` `version`; bump with `npm version X.Y.Z --no-git-tag-version` and the VSIX name in `CONTRIBUTING.md`, commit `chore(release): X.Y.Z` through a PR; only the maintainer can create a `v*` tag: give them the tag commands and wait; the workflow runs the gate, publishes the GitHub Release with `cdd-lint-vscode-X.Y.Z.vsix`, job `publish-marketplace` waits for the maintainer to approve the `release` environment, then publishes it; verify with `gh release view vX.Y.Z` and `npx vsce show jonasalessi.cdd-lint-vscode --json`; does not publish on a push to `main` |
 
 ## Docs and contracts
 
@@ -60,7 +60,7 @@
 | Network and install | `src/install/downloadAsset.ts` (`https:` to `github.com`, `*.githubusercontent.com`, 5 redirects, 60 s), `verifyChecksum.ts` against `pinnedAssets` in `src/binary/pinnedRelease.ts`, `extractBinary.ts`, `installManagedBinary.ts` (`staging-*` in global storage), consent in `installFlow.ts`; `scripts/fetch-cdd.mjs` in CI |
 | Resource bounds | `checkTimeLimitMs` 10 s `SIGKILL` in `runCddCheck.ts`, `versionTimeLimitMs` 5 s in `validateBinary.ts`, `execFile` output buffer, download time limit, 50 ms delay and one pipeline per document in `requestQueue.ts` |
 | Logs | `CDD` Output Channel, `src/logging/logger.ts` |
-| CI permissions | `release.yml` `contents: read`, only job `release` has `contents: write`, `VSCE_PAT` in an environment variable of `publish-marketplace`, the only job in the `release` environment (`v*` tags, approval of the maintainer); `ci.yml` `contents: read`; actions pinned to a commit SHA (`src/workflows.test.ts`) |
+| CI permissions | `release.yml` `contents: read`, only job `release` has `contents: write`, only job `publish-marketplace` runs in the `release` environment (`v*` tags, approval of the maintainer); `ci.yml` `contents: read`; actions pinned to a commit SHA (`src/workflows.test.ts`) |
 | Dependency directives | `package.json`: no `overrides`, no `git+`, `file:` or `github:` source |
 
 | Actor | Controls |
