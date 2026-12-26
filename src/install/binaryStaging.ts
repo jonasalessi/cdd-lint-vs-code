@@ -2,6 +2,7 @@ import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { binaryFileName } from "@app/binary/managedBinaryPath";
 import { validateBinary } from "@app/binary/validateBinary";
+import { checksumNotEqual, downloadedBinaryNotValid } from "@app/problems/installProblems";
 import { downloadAsset } from "./downloadAsset";
 import { extractBinary } from "./extractBinary";
 import type { InstallDependencies, InstallRequest } from "./installTypes";
@@ -18,7 +19,7 @@ export async function stageVersionDir(request: InstallRequest, staging: Staging)
   const download = { url: asset.url, destinationPath: archivePath, signal, onProgress };
   await downloadAsset(download, staging.httpsGet);
   if (!(await verifyChecksum(archivePath, asset.sha256))) {
-    throw new Error(`The SHA-256 of ${asset.name} is not equal to the expected value.`);
+    throw checksumNotEqual.error(asset.name);
   }
   signal.throwIfAborted();
   const versionDir = join(staging.stagingDir, asset.version);
@@ -28,7 +29,7 @@ export async function stageVersionDir(request: InstallRequest, staging: Staging)
   signal.throwIfAborted();
   const validation = await validateBinary(stagedBinaryPath, staging.execFile);
   if (!validation.isValid) {
-    throw new Error(`The downloaded binary is not valid: ${validation.failureClass}.`);
+    throw downloadedBinaryNotValid.error(validation.failureClass);
   }
   return versionDir;
 }

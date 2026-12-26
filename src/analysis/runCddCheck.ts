@@ -1,4 +1,6 @@
 import type { ExecFileException } from "node:child_process";
+import type { Problem } from "@app/problems/problem";
+import { exitCodeOf, startErrorOf } from "./runEnd";
 import { checkTimeLimitMs, reportSizeLimitBytes, stopReasonOf } from "./runLimits";
 
 export type CheckRequest = {
@@ -16,7 +18,7 @@ export type RunResult = {
   wasKilled: boolean;
   startError: NodeJS.ErrnoException | undefined;
   // Why the extension stopped the run, when cdd did not end by itself.
-  stopReason: string | undefined;
+  stopReason: Problem | undefined;
 };
 
 export type CheckRun = { kind: "completed"; result: RunResult } | { kind: "aborted" };
@@ -50,8 +52,6 @@ type ProcessOutput = {
   stdout: string;
   stderr: string;
 };
-
-const nodeErrorCodePrefix = "ERR_";
 
 export async function runCddCheck(
   request: CheckRequest,
@@ -109,18 +109,4 @@ function toRunResult(output: ProcessOutput, durationMs: number): RunResult {
     startError: startErrorOf(error),
     stopReason: stopReasonOf(error),
   };
-}
-
-function exitCodeOf(error: ExecFileException | null): number | null {
-  if (error === null) {
-    return 0;
-  }
-  return typeof error.code === "number" ? error.code : null;
-}
-
-// Node sets a system error code (ENOENT, EACCES) only when the process did not start.
-function startErrorOf(error: ExecFileException | null): NodeJS.ErrnoException | undefined {
-  const code = error?.code;
-  const isStartError = typeof code === "string" && !code.startsWith(nodeErrorCodePrefix);
-  return isStartError ? (error as NodeJS.ErrnoException) : undefined;
 }

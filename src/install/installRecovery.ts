@@ -1,3 +1,5 @@
+import type { Problem } from "@app/problems/problem";
+import { learnMoreAction } from "@app/problems/problemText";
 import {
   failureMessage,
   installedMessage,
@@ -16,20 +18,20 @@ export async function reportOutcome(
     flow.onInstalled();
     flow.ui.showInformation(installedMessage);
   } else if (outcome.kind === "failed") {
-    const actions = [retryAction, selectBinaryAction];
-    const answer = await flow.ui.askAfterFailure(failureMessage(outcome.reason), actions);
-    await recover(answer, flow, retry);
+    await askAndRecover(outcome.problem, flow, retry);
   }
 }
 
-async function recover(
-  answer: string | undefined,
+async function askAndRecover(
+  problem: Problem,
   flow: InstallFlow,
   retry: () => Promise<void>,
 ): Promise<void> {
-  if (answer === retryAction) {
-    await retry();
-  } else if (answer === selectBinaryAction) {
-    flow.ui.selectBinary();
-  }
+  const recoveries: Record<string, () => unknown> = {
+    [retryAction]: retry,
+    [selectBinaryAction]: flow.ui.selectBinary,
+    [learnMoreAction]: () => flow.ui.openLink(problem.docsUrl),
+  };
+  const answer = await flow.ui.askAfterFailure(failureMessage(problem), Object.keys(recoveries));
+  await recoveries[answer ?? ""]?.();
 }

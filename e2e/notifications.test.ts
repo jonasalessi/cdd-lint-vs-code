@@ -29,8 +29,8 @@ import {
 
 const configNotValidCall = {
   level: "error",
-  message: `The CDD configuration ${join("with-config", "cdd.config.yaml")} is not valid.`,
-  actions: ["Show Output"],
+  message: `The CDD configuration ${join("with-config", "cdd.config.yaml")} is not valid: cdd.config.yaml: yaml: line 1. Read the output of cdd in the CDD Output Channel. (E1002)`,
+  actions: ["Open Configuration", "Show Output", "Learn More"],
 };
 
 async function waitForRecord(
@@ -109,8 +109,8 @@ suite("notifications", () => {
       assert.deepEqual(messages.calls, [
         {
           level: "error",
-          message: "The configured CDD binary is not valid: not-found.",
-          actions: ["Select Binary", "Open Settings"],
+          message: `The CDD binary ${workspacePath("no-config", "missing-cdd")} is not valid: the file does not exist. Select another binary, or clear cdd.binaryPath to find cdd automatically. (X2002)`,
+          actions: ["Select Binary", "Open Settings", "Learn More"],
         },
       ]);
     } finally {

@@ -1,12 +1,9 @@
 import { pinnedVersion } from "@app/binary/pinnedRelease";
 import { installAction, selectBinaryAction } from "@app/install/installMessages";
-import { noAssetMessage, selectAsset, type InstallHost } from "@app/install/selectAsset";
+import { noAssetProblem, selectAsset, type InstallHost } from "@app/install/selectAsset";
+import { binaryNotFound } from "@app/problems/binaryProblems";
+import { showOnce, type NotificationUi } from "./notice";
 import type { NotifyOnce } from "./notifyOnce";
-
-export type MessageFunction = (
-  message: string,
-  ...actions: string[]
-) => PromiseLike<string | undefined>;
 
 export type PromptStorage = {
   get: (key: string) => unknown;
@@ -15,7 +12,7 @@ export type PromptStorage = {
 
 export type InstallPrompt = {
   host: InstallHost;
-  showWarning: MessageFunction;
+  ui: NotificationUi;
   globalState: PromptStorage;
   startInstallation: () => void;
   selectBinary: () => void;
@@ -25,7 +22,7 @@ export type InstallPrompt = {
 export const suppressInstallPromptKey = "cdd.suppressInstallPrompt";
 export const notNowAction = "Not Now";
 export const dontAskAgainAction = "Don't Ask Again";
-export const installPromptMessage = `CDD binary not found. Install CDD ${pinnedVersion} from github.com?`;
+export const installPromptMessage = `CDD binary not found. Install CDD ${pinnedVersion} from github.com? (${binaryNotFound.code})`;
 
 const installPromptActions = [installAction, selectBinaryAction, notNowAction, dontAskAgainAction];
 const noBinaryKey = "no-binary";
@@ -39,7 +36,8 @@ const runAction: Record<string, (prompt: InstallPrompt) => void> = {
 // The two no-binary rows of the notification table of plan section 3.11.
 export function notifyNoBinary(prompt: InstallPrompt): void {
   if (selectAsset(prompt.host) === undefined) {
-    prompt.once.show(noBinaryKey, () => void prompt.showWarning(noAssetMessage(prompt.host)));
+    const problem = noAssetProblem(prompt.host);
+    showOnce({ key: noBinaryKey, level: "warning", problem, actions: {} }, prompt);
   } else if (isPromptAllowed(prompt)) {
     prompt.once.show(noBinaryKey, () => void askToInstall(prompt));
   }
@@ -51,7 +49,7 @@ function isPromptAllowed(prompt: InstallPrompt): boolean {
 
 // The answer undefined means that the user closed the notification.
 async function askToInstall(prompt: InstallPrompt): Promise<void> {
-  const answer = await prompt.showWarning(installPromptMessage, ...installPromptActions);
+  const answer = await prompt.ui.showWarning(installPromptMessage, ...installPromptActions);
   if (answer !== undefined) {
     runAction[answer]?.(prompt);
   }

@@ -53,8 +53,8 @@ One diagnostic with the source `CDD` and the code `icp-limit` for each code unit
 
 ### Status bar
 
-A CDD item in the language status. Open it with the `{}` icon. It shows the highest ICP score of the code units declared in the file, or the reason why the file has no result.
+A CDD item in the language status. Open it with the `{}` icon. It shows the highest ICP score of the code units declared in the file, or the reason why the file has no result. For a problem, it also shows the next step and a code of the [error reference](errors.md).
 
 ### Output panel
 
-The `CDD` Output Channel logs each run of the binary.
+The `CDD` Output Channel logs each run of the binary. It logs a failed analysis with its code, the next step and a link to the [error reference](errors.md).

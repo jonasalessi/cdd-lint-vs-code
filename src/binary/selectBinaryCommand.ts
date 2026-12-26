@@ -1,4 +1,6 @@
 import * as vscode from "vscode";
+import { binaryNotValid } from "@app/problems/binaryProblems";
+import { showProblem } from "@app/status/notificationUi";
 import type { BinaryFailureClass } from "./binaryFailureClass";
 import { newerReleaseOf } from "./unsupportedRelease";
 import { validateBinary, type ExecFileFunction } from "./validateBinary";
@@ -15,7 +17,7 @@ async function selectBinary(execFile: ExecFileFunction): Promise<void> {
   const validation = await validateBinary(selectedPath, execFile);
   await (validation.isValid || newerReleaseOf(validation) !== undefined
     ? saveBinaryPath(selectedPath)
-    : showInvalidSelection(validation.failureClass));
+    : showInvalidSelection(selectedPath, validation.failureClass));
 }
 
 async function askForBinaryPath(): Promise<string | undefined> {
@@ -34,8 +36,7 @@ function saveBinaryPath(binaryPath: string): Thenable<void> {
   return configuration.update("binaryPath", binaryPath, vscode.ConfigurationTarget.Global);
 }
 
-function showInvalidSelection(failureClass: BinaryFailureClass): Thenable<unknown> {
-  return vscode.window.showErrorMessage(
-    `The selected file is not a valid CDD binary: ${failureClass}.`,
-  );
+function showInvalidSelection(selectedPath: string, failureClass: BinaryFailureClass): void {
+  const problem = binaryNotValid.of(selectedPath, failureClass);
+  showProblem({ level: "error", problem, actions: {} });
 }

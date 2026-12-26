@@ -1,5 +1,6 @@
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { join } from "node:path";
+import { installProblemOf } from "@app/problems/installProblemOf";
 import { activateVersionDir } from "./binaryActivation";
 import { stageVersionDir } from "./binaryStaging";
 import type { InstallDependencies, InstallOutcome, InstallRequest } from "./installTypes";
@@ -13,8 +14,9 @@ export async function installManagedBinary(
     await installThroughStaging(request, dependencies);
     return { kind: "installed" };
   } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    return request.signal.aborted ? { kind: "cancelled" } : { kind: "failed", reason };
+    return request.signal.aborted
+      ? { kind: "cancelled" }
+      : { kind: "failed", problem: installProblemOf(error) };
   }
 }
 

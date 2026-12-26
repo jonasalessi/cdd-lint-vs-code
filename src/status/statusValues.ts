@@ -5,6 +5,8 @@ export type StatusCommandId =
 
 export type StatusText = {
   text: string;
+  // The next step and the code of the problem, next to the text.
+  detail?: string;
   severity: StatusSeverity;
   busy: boolean;
   commandId?: StatusCommandId;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { noAssetMessage, selectAsset } from "./selectAsset";
+import { noAssetProblem, selectAsset } from "./selectAsset";
 
 const releaseUrl = "https://github.com/jonasalessi/cdd-lint/releases/download/v0.7.1";
 
@@ -66,10 +66,11 @@ describe("selectAsset", () => {
   });
 });
 
-describe("noAssetMessage", () => {
+describe("noAssetProblem", () => {
   it("names the platform and the architecture", () => {
-    expect(noAssetMessage({ platform: "win32", arch: "arm64" })).toBe(
-      'No prebuilt CDD binary exists for win32-arm64. Install it with "go install github.com/jonasalessi/cdd-lint/cmd/cdd@latest", then run "CDD: Select Binary".',
-    );
+    expect(noAssetProblem({ platform: "win32", arch: "arm64" })).toMatchObject({
+      code: "X2005",
+      message: "No prebuilt CDD binary exists for win32-arm64.",
+    });
   });
 });

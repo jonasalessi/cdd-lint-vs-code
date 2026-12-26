@@ -75,7 +75,7 @@ describe("analyzeDocument", () => {
         outdatedBinary: (binary) => notifications.push(["outdatedBinary", binary.versionToken]),
         unsupportedBinary: (binary) =>
           notifications.push(["unsupportedBinary", binary.versionToken]),
-        configNotValid: (notice) => notifications.push(["configNotValid", notice]),
+        configNotValid: (notice, { code }) => notifications.push(["configNotValid", notice, code]),
         outputFileConfigured: (notice) => notifications.push(["outputFileConfigured", notice]),
       },
       log: {
@@ -91,6 +91,13 @@ describe("analyzeDocument", () => {
 
   function analyze(): Promise<AnalysisResult> {
     return analyzeDocument(target(), dependencies());
+  }
+
+  // The tests of problemOfRun check the texts of a problem.
+  async function errorCodeOfAnalysis() {
+    const record = await recordOfAnalysis();
+    expect(record).toEqual({ ...recordOfState("error"), problem: record?.problem });
+    return record?.problem?.code;
   }
 
   async function recordOfAnalysis() {
@@ -128,11 +135,11 @@ describe("analyzeDocument", () => {
     });
 
     it("sets error for a configuration that cannot be parsed, starts no run, and notifies", async () => {
-      configResolution = { kind: "unparsable", configPath };
+      configResolution = { kind: "unparsable", configPath, reason: "bad indentation" };
 
-      expect(await recordOfAnalysis()).toEqual(recordOfState("error"));
+      expect(await errorCodeOfAnalysis()).toBe("X1001");
       expect(checkRequests).toEqual([]);
-      expect(notifications).toEqual([["configNotValid", configNotice]]);
+      expect(notifications).toEqual([["configNotValid", configNotice, "X1001"]]);
     });
 
     it("does not resolve the binary when the configuration sets the record", async () => {
@@ -224,14 +231,14 @@ describe("analyzeDocument", () => {
     it("sets error for a partial report", async () => {
       checkRun = completedRun({ stdout: reportWith({}, { partial: true }), exitCode: 2 });
 
-      expect(await recordOfAnalysis()).toEqual(recordOfState("error"));
+      expect(await errorCodeOfAnalysis()).toBe("X3005");
       expect(notifications).toEqual([]);
     });
 
     it("sets error for a failed run", async () => {
       checkRun = completedRun({ stderr: "panic: unexpected\n", exitCode: 2 });
 
-      expect(await recordOfAnalysis()).toEqual(recordOfState("error"));
+      expect(await errorCodeOfAnalysis()).toBe("X3004");
       expect(notifications).toEqual([]);
     });
 
@@ -239,25 +246,26 @@ describe("analyzeDocument", () => {
       const error = { code: "E1002", message: "cdd.config.yaml\nV3 [error]: limit" };
       checkRun = completedRun({ stdout: JSON.stringify({ error }), exitCode: 1 });
 
-      expect(await recordOfAnalysis()).toEqual(recordOfState("error"));
-      expect(notifications).toEqual([["configNotValid", configNotice]]);
+      expect(await errorCodeOfAnalysis()).toBe("E1002");
+      expect(notifications).toEqual([["configNotValid", configNotice, "E1002"]]);
     });
   });
 
   describe("failed runs show no notification", () => {
-    const failedRuns: [string, Partial<RunResult>][] = [
-      ["a run that was killed", { exitCode: null, wasKilled: true }],
-      ["a run that cannot start", { exitCode: null, startError: startError("ENOENT") }],
+    const failedRuns: [string, string, Partial<RunResult>][] = [
+      ["a run that was killed", "X3004", { exitCode: null, wasKilled: true }],
+      ["a run that cannot start", "X3003", { exitCode: null, startError: startError("ENOENT") }],
       [
         "a configuration that was deleted during the run",
+        "E1001",
         { stdout: '{"error":{"code":"E1001","message":"cdd.config.yaml"}}', exitCode: 1 },
       ],
     ];
 
-    it.each(failedRuns)("%s", async (_name, result) => {
+    it.each(failedRuns)("%s, with the code %s", async (_name, code, result) => {
       checkRun = completedRun(result);
 
-      expect(await recordOfAnalysis()).toEqual(recordOfState("error"));
+      expect(await errorCodeOfAnalysis()).toBe(code);
       expect(notifications).toEqual([]);
     });
   });
@@ -266,7 +274,7 @@ describe("analyzeDocument", () => {
     it.each(["ENOENT", "EACCES"])("clears the binary cache for %s and sets error", async (code) => {
       checkRun = completedRun({ exitCode: null, startError: startError(code) });
 
-      expect(await recordOfAnalysis()).toEqual(recordOfState("error"));
+      expect(await errorCodeOfAnalysis()).toBe("X3003");
       expect(cacheClearCauses).toEqual(["run-start-failed"]);
       expect(checkRequests).toHaveLength(1);
     });
@@ -311,7 +319,9 @@ describe("analyzeDocument", () => {
 
       await analyze();
 
-      expect(errorLines).toEqual(["stderr of the run: panic: unexpected"]);
+      expect(errorLines).toHaveLength(1);
+      expect(errorLines[0]).toContain("[X3004] ");
+      expect(errorLines[0]).toContain("stderr of the run: panic: unexpected");
     });
 
     it("logs the stderr of a run with a configuration error", async () => {
@@ -336,7 +346,7 @@ describe("analyzeDocument", () => {
     });
 
     it("gives no record and no notification when it was aborted before the configuration step ended", async () => {
-      configResolution = { kind: "unparsable", configPath };
+      configResolution = { kind: "unparsable", configPath, reason: "bad indentation" };
       abortController.abort();
 
       expect(await analyze()).toEqual({ kind: "aborted" });
@@ -364,8 +374,9 @@ describe("analyzeDocument", () => {
 
       const result = await analyzeDocument(target(), withFailingConfigResolver);
 
-      expect(result).toEqual({ kind: "record", record: recordOfState("error") });
-      expect(errorLines).toEqual([`The analysis of ${documentPath} failed: Error: EIO`]);
+      expect(result).toMatchObject({ record: { state: "error", problem: { code: "X3007" } } });
+      expect(errorLines).toHaveLength(1);
+      expect(errorLines[0]).toContain(`The analysis of ${documentPath} failed: Error: EIO`);
     });
   });
 });

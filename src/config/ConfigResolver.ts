@@ -16,7 +16,7 @@ export type ConfigResolution =
   | { kind: "resolved"; configDir: string; configPath: string }
   | { kind: "no-config" }
   | { kind: "output-file-configured"; configPath: string }
-  | { kind: "unparsable"; configPath: string };
+  | { kind: "unparsable"; configPath: string; reason: string };
 
 export class ConfigResolver {
   private readonly cache = new Map<string, Promise<ConfigResolution>>();
@@ -47,12 +47,17 @@ export class ConfigResolver {
     const outputFile = await readOutputFileOf(configPath);
     if (outputFile.kind === "unparsable") {
       this.dependencies.log.error(`Cannot read ${configPath}: ${outputFile.reason}`);
-      return { kind: "unparsable", configPath };
+      return { kind: "unparsable", configPath, reason: firstLineOf(outputFile.reason) };
     }
     return outputFile.kind === "set"
       ? { kind: "output-file-configured", configPath }
       : { kind: "resolved", configDir: dirname(configPath), configPath };
   }
+}
+
+// The parser adds the lines of the file after its message, which ends with a colon.
+function firstLineOf(reason: string): string {
+  return reason.replace(/:?\n[^]*$/, "");
 }
 
 // The workspace folder is part of the key because it limits the search.

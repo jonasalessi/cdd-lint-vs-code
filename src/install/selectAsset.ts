@@ -4,6 +4,8 @@ import {
   pinnedVersion,
   type PinnedAsset,
 } from "@app/binary/pinnedRelease";
+import { noPrebuiltBinary } from "@app/problems/binaryProblems";
+import type { Problem } from "@app/problems/problem";
 
 export type InstallHost = {
   platform: NodeJS.Platform;
@@ -23,8 +25,8 @@ export function selectAsset(
   return asset && { ...asset, url: `${pinnedReleaseUrl}/${asset.name}`, version: pinnedVersion };
 }
 
-export function noAssetMessage(host: InstallHost): string {
-  return `No prebuilt CDD binary exists for ${hostKeyOf(host)}. Install it with "go install github.com/jonasalessi/cdd-lint/cmd/cdd@latest", then run "CDD: Select Binary".`;
+export function noAssetProblem(host: InstallHost): Problem {
+  return noPrebuiltBinary.of(hostKeyOf(host));
 }
 
 function hostKeyOf(host: InstallHost): string {

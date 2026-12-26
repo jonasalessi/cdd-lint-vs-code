@@ -3,6 +3,7 @@ import { chmodSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
+import { reportTooLarge, runTooLong } from "@app/problems/runProblems";
 import {
   runCddCheck,
   type CheckExecFile,
@@ -126,7 +127,7 @@ describe("runCddCheck", () => {
       const result = await resultOf({ error: { killed: true, signal: "SIGKILL" } });
 
       expect(result).toMatchObject({ wasKilled: true, exitCode: null, startError: undefined });
-      expect(result.stopReason).toBe("The run took more than 10 seconds.");
+      expect(result.stopReason).toEqual(runTooLong.of(10));
     });
 
     it.each(["ENOENT", "EACCES"])("gives the start error %s", async (code) => {
@@ -140,7 +141,7 @@ describe("runCddCheck", () => {
       const result = await resultOf({ error: { code: "ERR_CHILD_PROCESS_STDIO_MAXBUFFER" } });
 
       expect(result).toMatchObject({ startError: undefined, wasKilled: false, exitCode: null });
-      expect(result.stopReason).toBe("The report is larger than 64 MiB.");
+      expect(result.stopReason).toEqual(reportTooLarge.of(64));
     });
 
     it("gives no start error and no exit code when the process function throws", async () => {

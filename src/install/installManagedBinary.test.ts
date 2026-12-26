@@ -2,6 +2,13 @@ import { mkdir, mkdtemp, rm, stat, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  archiveNotValid,
+  checksumNotEqual,
+  downloadedBinaryNotValid,
+  downloadFailed,
+} from "@app/problems/installProblems";
+import type { Problem } from "@app/problems/problem";
 import type { ExecFileFunction } from "@app/binary/validateBinary";
 import type { ArchiveEntry } from "./archiveFixtures";
 import { createHttpsGetFake } from "./httpsGetFake";
@@ -70,15 +77,15 @@ describe("installManagedBinary", () => {
     }
   }
 
-  async function expectFailureThatInstallsNothing(served: ServedArchive, reason: string) {
+  async function expectFailureThatInstallsNothing(served: ServedArchive, problem: Problem) {
     const emptyStorage = await install(served);
-    expect(emptyStorage.outcome).toEqual({ kind: "failed", reason });
+    expect(emptyStorage.outcome).toEqual({ kind: "failed", problem });
     expect(await storageContentOf(storageDir)).toEqual({});
 
     await writeExistingStorage();
     const before = await storageContentOf(storageDir);
     const filledStorage = await install(served);
-    expect(filledStorage.outcome).toEqual({ kind: "failed", reason });
+    expect(filledStorage.outcome).toEqual({ kind: "failed", problem });
     expect(await storageContentOf(storageDir)).toEqual(before);
   }
 
@@ -251,7 +258,7 @@ describe("installManagedBinary", () => {
     it("stops at a wrong checksum, and bin/ does not change", async () => {
       await expectFailureThatInstallsNothing(
         withWrongChecksum(serveTarGz(goodTarEntries)),
-        "The SHA-256 of cdd_test.tar.gz is not equal to the expected value.",
+        checksumNotEqual.of("cdd_test.tar.gz"),
       );
     });
 
@@ -266,7 +273,7 @@ describe("installManagedBinary", () => {
 
       await expectFailureThatInstallsNothing(
         { ...served, routes },
-        `The download URL ${location} is not allowed.`,
+        downloadFailed.of(`The download URL ${location} is not allowed.`),
       );
     });
 
@@ -292,7 +299,7 @@ describe("installManagedBinary", () => {
         "The cdd entry of the archive is not a regular file.",
       ],
     ])("installs nothing from a .tar.gz with %s", async (_label, entries, reason) => {
-      await expectFailureThatInstallsNothing(serveTarGz(entries), reason);
+      await expectFailureThatInstallsNothing(serveTarGz(entries), archiveNotValid.of(reason));
       expect(await storageContentOf(tempDir)).not.toHaveProperty("cdd");
     });
 
@@ -312,7 +319,7 @@ describe("installManagedBinary", () => {
 
       expect(outcome).toEqual({
         kind: "failed",
-        reason: "The cdd.exe entry of the archive is not a regular file.",
+        problem: archiveNotValid.of("The cdd.exe entry of the archive is not a regular file."),
       });
       expect(await storageContentOf(storageDir)).toEqual({});
     });
@@ -325,7 +332,7 @@ describe("installManagedBinary", () => {
 
       expect(outcome).toEqual({
         kind: "failed",
-        reason: "The downloaded binary is not valid: not-cdd.",
+        problem: downloadedBinaryNotValid.of("not-cdd"),
       });
       expect(await storageContentOf(storageDir)).toEqual(before);
     });
@@ -346,7 +353,7 @@ describe("installManagedBinary", () => {
 
       expect(outcome).toEqual({
         kind: "failed",
-        reason: "The download failed with HTTP status 404.",
+        problem: downloadFailed.of("The download failed with HTTP status 404."),
       });
     });
   });

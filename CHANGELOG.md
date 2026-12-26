@@ -1,9 +1,18 @@
 # Changelog
 
-## 0.6.1 (not released)
+## 0.7.0 (not released)
+
+### Added
+
+- Each error has a stable code, a reason and a next step. The new [error reference](docs/errors.md) explains each code, and the action `Learn More` of the error notifications opens it.
+- The notification of a configuration that is not valid tells what is wrong in the file, and its action `Open Configuration` opens the file.
 
 ### Changed
 
+- The language status shows the cause of a failed analysis, such as `CDD: Analysis took too long`, with the next step. Before, each cause had the status `CDD: analysis failed`.
+- For an error that `cdd` explains, the extension shows the code, the title, the hint and the link of `cdd`.
+- `CDD: Create Configuration` tells why the `cdd` binary cannot be used, such as a version that is too old. Before, each cause had the same message.
+- A file in a folder with a comma in its name has the status `CDD: path with a comma is not supported`. Before, the status was `CDD: file not supported`.
 - The `tar` library, which extracts the archive of the managed binary, is version 8.1.12.
 
 ## 0.6.0 (2026-12-26)

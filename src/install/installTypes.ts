@@ -1,4 +1,5 @@
 import type { ExecFileFunction } from "@app/binary/validateBinary";
+import type { Problem } from "@app/problems/problem";
 import type { DownloadProgress, HttpsGetFunction } from "./downloadTypes";
 import type { AssetTable, InstallAsset } from "./selectAsset";
 
@@ -16,7 +17,7 @@ export type InstallRequest = {
 };
 
 export type InstallOutcome =
-  { kind: "installed" } | { kind: "cancelled" } | { kind: "failed"; reason: string };
+  { kind: "installed" } | { kind: "cancelled" } | { kind: "failed"; problem: Problem };
 
 export type InstallProgress = {
   signal: AbortSignal;
@@ -26,12 +27,13 @@ export type InstallProgress = {
 export type InstallTask = (progress: InstallProgress) => Promise<InstallOutcome>;
 
 export type InstallUi = {
-  showWarning: (message: string) => void;
+  showProblem: (problem: Problem) => void;
   showInformation: (message: string) => void;
   askInModalDialog: (message: string, action: string) => PromiseLike<string | undefined>;
   askAfterFailure: (message: string, actions: string[]) => PromiseLike<string | undefined>;
   runWithProgress: (title: string, task: InstallTask) => PromiseLike<InstallOutcome>;
   selectBinary: () => void;
+  openLink: (url: string) => void;
 };
 
 export type InstallFlow = InstallDependencies & {

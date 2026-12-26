@@ -1,7 +1,9 @@
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import type { AnalysisNotifications } from "@app/analysis/analysisDependencies";
+import type { AnalysisNotifications } from "@app/analysis/analysisNotifications";
+import { configNotValid } from "@app/problems/configProblems";
 import { createAnalysisNotifications, resetConfigNotifications } from "./analysisNotifications";
+import type { NotificationUi } from "./notice";
 import { NotifyOnce } from "./notifyOnce";
 
 type ShownMessage = { level: "warning" | "error"; message: string; actions: string[] };
@@ -11,6 +13,7 @@ const configPath = join(workspaceFolderPath, "app", "cdd.config.yaml");
 const otherConfigPath = join(workspaceFolderPath, "lib", "cdd.config.yaml");
 const relativeConfigPath = join("app", "cdd.config.yaml");
 const configNotice = { configPath, workspaceFolderPath };
+const configProblem = configNotValid.of("cdd.config.yaml", "bad indentation at line 3");
 const otherConfigNotice = { configPath: otherConfigPath, workspaceFolderPath };
 
 function answersAreHandled(): Promise<void> {
@@ -20,6 +23,8 @@ function answersAreHandled(): Promise<void> {
 describe("the analysis notifications", () => {
   let shownMessages: ShownMessage[];
   let commandCalls: string[][];
+  let openedFiles: string[];
+  let openedLinks: string[];
   let noBinaryCalls: number;
   let binaryPathSetting: string;
   let answer: string | undefined;
@@ -33,19 +38,27 @@ describe("the analysis notifications", () => {
     };
   }
 
+  function uiFake(): NotificationUi {
+    return {
+      showWarning: showAs("warning"),
+      showError: showAs("error"),
+      runCommand: (...call) => void commandCalls.push(call),
+      openFile: (path) => void openedFiles.push(path),
+      openLink: (url) => void openedLinks.push(url),
+    };
+  }
+
   beforeEach(() => {
     shownMessages = [];
     commandCalls = [];
+    openedFiles = [];
+    openedLinks = [];
     noBinaryCalls = 0;
     binaryPathSetting = "/opt/not-cdd";
     answer = undefined;
     once = new NotifyOnce();
     notify = createAnalysisNotifications({
-      ui: {
-        showWarning: showAs("warning"),
-        showError: showAs("error"),
-        runCommand: (...call) => void commandCalls.push(call),
-      },
+      ui: uiFake(),
       once,
       getBinaryPathSetting: () => binaryPathSetting,
       notifyNoBinary: () => (noBinaryCalls += 1),
@@ -55,7 +68,7 @@ describe("the analysis notifications", () => {
 
   function notificationsWithNoInstall(): AnalysisNotifications {
     return createAnalysisNotifications({
-      ui: { showWarning: showAs("warning"), showError: showAs("error"), runCommand: () => {} },
+      ui: uiFake(),
       once,
       getBinaryPathSetting: () => binaryPathSetting,
       notifyNoBinary: () => {},
@@ -73,13 +86,13 @@ describe("the analysis notifications", () => {
   describe("outdated-binary", () => {
     const binary = { binaryPath: "/opt/bin/cdd", versionToken: "v0.6.0", isConfigured: false };
     const message =
-      "Please update cdd to see your ICP scores. CDD Lint no longer supports versions earlier than v0.7.0, and you have v0.6.0 at /opt/bin/cdd.";
+      "CDD Lint no longer supports versions earlier than v0.7.0, and you have v0.6.0 at /opt/bin/cdd. Please update cdd to see your ICP scores. (X2003)";
 
     it("asks for an update and names both versions and the path", () => {
       notify.outdatedBinary(binary);
 
       expect(shownMessages).toEqual([
-        { level: "warning", message, actions: ["Install", "Select Binary"] },
+        { level: "warning", message, actions: ["Install", "Select Binary", "Learn More"] },
       ]);
     });
 
@@ -87,7 +100,7 @@ describe("the analysis notifications", () => {
       notify.outdatedBinary({ ...binary, isConfigured: true });
 
       expect(shownMessages).toEqual([
-        { level: "warning", message, actions: ["Select Binary", "Open Settings"] },
+        { level: "warning", message, actions: ["Select Binary", "Open Settings", "Learn More"] },
       ]);
     });
 
@@ -102,7 +115,9 @@ describe("the analysis notifications", () => {
     it("offers no installation on a platform with no prebuilt binary", () => {
       notificationsWithNoInstall().outdatedBinary(binary);
 
-      expect(shownMessages.map((shown) => shown.actions)).toEqual([["Select Binary"]]);
+      expect(shownMessages.map((shown) => shown.actions)).toEqual([
+        ["Select Binary", "Learn More"],
+      ]);
     });
   });
 
@@ -116,8 +131,8 @@ describe("the analysis notifications", () => {
         {
           level: "error",
           message:
-            "CDD v0.8.0 at /opt/bin/cdd is not supported. This extension needs cdd v0.7.0 or later and earlier than v0.8.0.",
-          actions: ["Install", "Select Binary"],
+            "CDD v0.8.0 at /opt/bin/cdd is not supported. This extension needs cdd v0.7.0 or later and earlier than v0.8.0. Install the managed binary, select another binary, or update the extension. (X2004)",
+          actions: ["Install", "Select Binary", "Learn More"],
         },
       ]);
     });
@@ -145,19 +160,22 @@ describe("the analysis notifications", () => {
     it("offers no installation on a platform with no prebuilt binary", () => {
       notificationsWithNoInstall().unsupportedBinary(binary);
 
-      expect(shownMessages.map((shown) => shown.actions)).toEqual([["Select Binary"]]);
+      expect(shownMessages.map((shown) => shown.actions)).toEqual([
+        ["Select Binary", "Learn More"],
+      ]);
     });
   });
 
   describe("invalid-binary", () => {
-    it("shows an error with the failure class and two actions", () => {
+    it("tells the path, the reason, the next step and the code", () => {
       notify.invalidBinary("not-cdd");
 
       expect(shownMessages).toEqual([
         {
           level: "error",
-          message: "The configured CDD binary is not valid: not-cdd.",
-          actions: ["Select Binary", "Open Settings"],
+          message:
+            "The CDD binary /opt/not-cdd is not valid: the file is not the cdd binary. Select another binary, or clear cdd.binaryPath to find cdd automatically. (X2002)",
+          actions: ["Select Binary", "Open Settings", "Learn More"],
         },
       ]);
     });
@@ -169,10 +187,8 @@ describe("the analysis notifications", () => {
       notify.invalidBinary("not-found");
       notify.invalidBinary("not-found");
 
-      expect(shownMessages.map((shown) => shown.message)).toEqual([
-        "The configured CDD binary is not valid: not-cdd.",
-        "The configured CDD binary is not valid: not-found.",
-      ]);
+      expect(shownMessages).toHaveLength(2);
+      expect(shownMessages[1]?.message).toContain("/opt/missing is not valid: the file does not");
     });
 
     it("runs cdd.selectBinary for Select Binary", async () => {
@@ -202,34 +218,36 @@ describe("the analysis notifications", () => {
   });
 
   describe("a configuration that is not valid", () => {
-    const message = `The CDD configuration ${relativeConfigPath} is not valid.`;
+    const message = `The CDD configuration ${relativeConfigPath} is not valid: cdd.config.yaml: bad indentation at line 3. Correct the file, then save it. (X1001)`;
 
     it("shows an error with the path relative to the workspace folder", () => {
-      notify.configNotValid(configNotice);
+      notify.configNotValid(configNotice, configProblem);
 
-      expect(shownMessages).toEqual([{ level: "error", message, actions: ["Show Output"] }]);
+      expect(shownMessages).toEqual([
+        { level: "error", message, actions: ["Open Configuration", "Show Output", "Learn More"] },
+      ]);
     });
 
     it("shows one error for each configuration file", () => {
-      notify.configNotValid(configNotice);
-      notify.configNotValid(configNotice);
-      notify.configNotValid(otherConfigNotice);
+      notify.configNotValid(configNotice, configProblem);
+      notify.configNotValid(configNotice, configProblem);
+      notify.configNotValid(otherConfigNotice, configProblem);
 
       expect(shownMessages).toHaveLength(2);
     });
 
     it("shows the error again after trigger 5 for that file", () => {
-      notify.configNotValid(configNotice);
+      notify.configNotValid(configNotice, configProblem);
       resetConfigNotifications(once, configPath);
-      notify.configNotValid(configNotice);
+      notify.configNotValid(configNotice, configProblem);
 
       expect(shownMessages).toHaveLength(2);
     });
 
     it("stays silent after trigger 5 for another file", () => {
-      notify.configNotValid(configNotice);
+      notify.configNotValid(configNotice, configProblem);
       resetConfigNotifications(once, otherConfigPath);
-      notify.configNotValid(configNotice);
+      notify.configNotValid(configNotice, configProblem);
 
       expect(shownMessages).toHaveLength(1);
     });
@@ -237,20 +255,45 @@ describe("the analysis notifications", () => {
     it("runs cdd.showOutput for Show Output", async () => {
       answer = "Show Output";
 
-      notify.configNotValid(configNotice);
+      notify.configNotValid(configNotice, configProblem);
       await answersAreHandled();
 
       expect(commandCalls).toEqual([["cdd.showOutput"]]);
     });
   });
 
-  describe("reporter.outputFile is set", () => {
-    const message = `CDD cannot analyze files in the editor while reporter.outputFile is set in ${relativeConfigPath}.`;
+  describe("the actions of a configuration notification", () => {
+    it("opens the configuration file for Open Configuration", async () => {
+      answer = "Open Configuration";
 
-    it("shows a warning with no action", () => {
+      notify.configNotValid(configNotice, configProblem);
+      notify.outputFileConfigured(otherConfigNotice);
+      await answersAreHandled();
+
+      expect(openedFiles).toEqual([configPath, otherConfigPath]);
+    });
+
+    it("opens the reference of cdd for an error that cdd explains", async () => {
+      answer = "Learn More";
+      const docsUrl = "https://github.com/jonasalessi/cdd-lint/blob/main/docs/errors.md#e1002";
+
+      notify.configNotValid(configNotice, { ...configProblem, code: "E1002", docsUrl });
+      await answersAreHandled();
+
+      expect(openedLinks).toEqual([docsUrl]);
+      expect(commandCalls).toEqual([]);
+    });
+  });
+
+  describe("reporter.outputFile is set", () => {
+    const message = `CDD cannot analyze files in the editor while reporter.outputFile is set in ${relativeConfigPath}. Remove reporter.outputFile from the file. (X1002)`;
+
+    it("shows a warning that opens the file", () => {
       notify.outputFileConfigured(configNotice);
 
-      expect(shownMessages).toEqual([{ level: "warning", message, actions: [] }]);
+      expect(shownMessages).toEqual([
+        { level: "warning", message, actions: ["Open Configuration", "Learn More"] },
+      ]);
     });
 
     it("shows one warning for each configuration file", () => {
@@ -270,7 +313,7 @@ describe("the analysis notifications", () => {
     });
 
     it("is independent of the error of the same configuration file", () => {
-      notify.configNotValid(configNotice);
+      notify.configNotValid(configNotice, configProblem);
       notify.outputFileConfigured(configNotice);
 
       expect(shownMessages.map((shown) => shown.level)).toEqual(["error", "warning"]);

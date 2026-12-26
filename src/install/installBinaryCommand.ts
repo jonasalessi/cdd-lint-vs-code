@@ -1,15 +1,17 @@
 import * as vscode from "vscode";
+import { notificationUi, showProblem } from "@app/status/notificationUi";
 import { runInstallCommand } from "./installCommandFlow";
 import type { InstallFlow, InstallOutcome, InstallTask, InstallUi } from "./installTypes";
 
 export const installUi: InstallUi = {
-  showWarning: (message) => void vscode.window.showWarningMessage(message),
+  showProblem: (problem) => showProblem({ level: "warning", problem, actions: {} }),
   showInformation: (message) => void vscode.window.showInformationMessage(message),
   askInModalDialog: (message, action) =>
     vscode.window.showInformationMessage(message, { modal: true }, action),
   askAfterFailure: (message, actions) => vscode.window.showErrorMessage(message, ...actions),
   runWithProgress,
   selectBinary: () => void vscode.commands.executeCommand("cdd.selectBinary"),
+  openLink: notificationUi.openLink,
 };
 
 export function registerInstallBinaryCommand(flow: InstallFlow): vscode.Disposable {

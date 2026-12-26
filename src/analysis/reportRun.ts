@@ -1,5 +1,5 @@
 import type { AnalysisDependencies, AnalysisLog, ResolvedRun } from "./analysisDependencies";
-import { describeRun, describeRunFailure, type ClassifiedRun } from "./describeRun";
+import { describeRun, describeRunProblem, type ClassifiedRun } from "./describeRun";
 
 const startErrorCodes = ["ENOENT", "EACCES"];
 
@@ -13,20 +13,20 @@ export function reportRun(
   if (startErrorCodes.includes(run.result.startError?.code ?? "")) {
     dependencies.binaryResolver.clearCache("run-start-failed");
   }
-  if (run.outcome.kind === "config-error") {
+  if (run.outcome.kind === "config-error" && run.problem !== undefined) {
     const { config, target } = resolved;
     const notice = {
       configPath: config.configPath,
       workspaceFolderPath: target.workspaceFolderPath,
     };
-    dependencies.notify.configNotValid(notice);
+    dependencies.notify.configNotValid(notice, run.problem);
   }
 }
 
 function logRun(run: ClassifiedRun, log: AnalysisLog): void {
   log.info(describeRun(run));
-  const failure = describeRunFailure(run);
-  if (failure !== undefined) {
-    log.error(failure);
+  const problemText = describeRunProblem(run);
+  if (problemText !== undefined) {
+    log.error(problemText);
   }
 }

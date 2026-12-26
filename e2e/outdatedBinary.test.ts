@@ -42,9 +42,9 @@ suite("a cdd release that is no longer supported", () => {
       {
         level: "warning",
         message:
-          "Please update cdd to see your ICP scores. CDD Lint no longer supports versions " +
-          `earlier than v0.7.0, and you have v0.6.0 at ${binaryPath}.`,
-        actions: ["Select Binary", "Open Settings"],
+          "CDD Lint no longer supports versions earlier than v0.7.0, and you have v0.6.0 at " +
+          `${binaryPath}. Please update cdd to see your ICP scores. (X2003)`,
+        actions: ["Select Binary", "Open Settings", "Learn More"],
       },
     ]);
   });

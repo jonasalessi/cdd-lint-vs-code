@@ -1,7 +1,8 @@
 import { execFile } from "node:child_process";
 import type { BinaryResolver } from "@app/binary/BinaryResolver";
 import type { ConfigResolver } from "@app/config/ConfigResolver";
-import type { AnalysisLog, AnalysisNotifications } from "./analysisDependencies";
+import type { AnalysisLog } from "./analysisDependencies";
+import type { AnalysisNotifications } from "./analysisNotifications";
 import { analyzeDocument } from "./analyzeDocument";
 import { documentLocationOf } from "./openDocuments";
 import type { PipelineFunction } from "./requestQueueDependencies";

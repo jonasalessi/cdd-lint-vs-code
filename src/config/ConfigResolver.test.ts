@@ -71,7 +71,14 @@ describe("ConfigResolver", () => {
     it("gives unparsable with the file path and logs the parser error", async () => {
       writeConfig(invalidYaml);
 
-      expect(await resolve("app", "src", "order.ts")).toEqual({ kind: "unparsable", configPath });
+      const resolution = await resolve("app", "src", "order.ts");
+
+      expect(resolution).toMatchObject({ kind: "unparsable", configPath });
+      // One line, with no copy of the lines of the file.
+      expect(resolution).toHaveProperty(
+        "reason",
+        expect.stringMatching(/^YAML.* at line \d+, column \d+$/),
+      );
       expect(loggedErrors).toHaveLength(1);
       expect(loggedErrors[0]).toContain(configPath);
       expect(loggedErrors[0]).toMatch(/YAML/);
@@ -83,7 +90,11 @@ describe("ConfigResolver", () => {
         writeConfig(noOutputFile);
         chmodSync(configPath, 0o000);
 
-        expect(await resolve("app", "src", "order.ts")).toEqual({ kind: "unparsable", configPath });
+        expect(await resolve("app", "src", "order.ts")).toMatchObject({
+          kind: "unparsable",
+          configPath,
+          reason: expect.stringContaining("EACCES") as string,
+        });
         expect(loggedErrors).toHaveLength(1);
         expect(loggedErrors[0]).toContain(configPath);
       },

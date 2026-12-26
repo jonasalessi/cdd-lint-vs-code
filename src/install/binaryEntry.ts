@@ -1,5 +1,6 @@
 import { createWriteStream, type WriteStream } from "node:fs";
 import { binaryFileName } from "@app/binary/managedBinaryPath";
+import { archiveNotValid } from "@app/problems/installProblems";
 
 export type ExtractRequest = {
   archivePath: string;
@@ -27,12 +28,14 @@ export function onlyRegularEntry<Source>(
 ): Source {
   const [entry] = entries;
   if (entry === undefined || entries.length > 1) {
-    throw new Error(`The archive must have one ${binaryFileName(platform)} entry.`);
+    throw archiveNotValid.error(`The archive must have one ${binaryFileName(platform)} entry.`);
   }
   if (entry.isRegularFile) {
     return entry.source;
   }
-  throw new Error(`The ${binaryFileName(platform)} entry of the archive is not a regular file.`);
+  throw archiveNotValid.error(
+    `The ${binaryFileName(platform)} entry of the archive is not a regular file.`,
+  );
 }
 
 export function outputStreamOf(request: ExtractRequest): WriteStream {

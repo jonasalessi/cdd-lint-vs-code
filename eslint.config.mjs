@@ -7,6 +7,7 @@ const adapterFiles = [
   "src/registerCommands.ts",
   "src/binary/binaryPathSetting.ts",
   "src/status/createNotifications.ts",
+  "src/status/notificationUi.ts",
   "src/icp-details/createDetailsFeatures.ts",
   "src/logging/logger.ts",
   "src/binary/selectBinaryCommand.ts",

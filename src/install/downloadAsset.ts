@@ -1,3 +1,5 @@
+import { downloadFailed } from "@app/problems/installProblems";
+import { downloadErrorOf } from "./downloadError";
 import type { HttpsGetFunction } from "./downloadTypes";
 import { maxRedirects, openFinalResponse } from "./finalResponse";
 import { saveBody, type SaveTarget } from "./saveBody";
@@ -22,7 +24,7 @@ export async function downloadAsset(
   } catch (error) {
     const isTimeLimitError = timeLimit.aborted && !request.signal.aborted;
     throw isTimeLimitError
-      ? new Error(`The download did not complete in ${timeLimitMs / 1000} seconds.`)
-      : error;
+      ? downloadFailed.error(`The download did not complete in ${timeLimitMs / 1000} seconds.`)
+      : downloadErrorOf(error);
   }
 }

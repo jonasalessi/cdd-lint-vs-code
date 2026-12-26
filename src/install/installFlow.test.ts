@@ -34,12 +34,12 @@ type FlowOptions = {
 };
 
 const checksumFailure =
-  "CDD v0.7.1 was not installed. The SHA-256 of cdd_test.tar.gz is not equal to the expected value.";
+  "CDD v0.7.1 was not installed. The SHA-256 of cdd_test.tar.gz is not equal to the expected value. Retry. If it happens again, a proxy or another program changes the download. (X4002)";
 
 function createUiFake(script: UiScript, calls: UiCall[]): InstallUi {
   const failureAnswers = [...(script.failureAnswers ?? [])];
   return {
-    showWarning: (message) => void calls.push({ function: "showWarning", message }),
+    showProblem: ({ code }) => void calls.push({ function: "showProblem", message: code }),
     showInformation: (message) => void calls.push({ function: "showInformation", message }),
     askInModalDialog: (message, action) => {
       calls.push({ function: "askInModalDialog", message, actions: [action] });
@@ -58,6 +58,7 @@ function createUiFake(script: UiScript, calls: UiCall[]): InstallUi {
       return task({ signal: cancellation.signal, report: () => {} });
     },
     selectBinary: () => void calls.push({ function: "selectBinary" }),
+    openLink: (message) => void calls.push({ function: "openLink", message }),
   };
 }
 
@@ -101,13 +102,7 @@ describe("the installation flow", () => {
 
       await runInstallCommand(flowFor(serveTarGz(goodTarEntries), { host }));
 
-      expect(uiCalls).toEqual([
-        {
-          function: "showWarning",
-          message:
-            'No prebuilt CDD binary exists for win32-arm64. Install it with "go install github.com/jonasalessi/cdd-lint/cmd/cdd@latest", then run "CDD: Select Binary".',
-        },
-      ]);
+      expect(uiCalls).toEqual([{ function: "showProblem", message: "X2005" }]);
       expect(requestedUrls).toEqual([]);
     });
 
@@ -169,7 +164,7 @@ describe("the installation flow", () => {
       expect(requestedUrls).toHaveLength(2);
     });
 
-    it("shows the reason of a failure with the actions Retry and Select Binary", async () => {
+    it("shows the reason, the next step and the code of a failure with three actions", async () => {
       await startInstallation(flowFor(withWrongChecksum(serveTarGz(goodTarEntries))));
 
       expect(uiCalls).toEqual([
@@ -177,7 +172,7 @@ describe("the installation flow", () => {
         {
           function: "askAfterFailure",
           message: checksumFailure,
-          actions: ["Retry", "Select Binary"],
+          actions: ["Retry", "Select Binary", "Learn More"],
         },
       ]);
       expect(installedEvents).toBe(0);
@@ -208,6 +203,18 @@ describe("the installation flow", () => {
       expect(requestedUrls).toHaveLength(2);
     });
 
+    it("opens the error reference when the user selects Learn More", async () => {
+      const script = { failureAnswers: ["Learn More"] };
+      const served = withWrongChecksum(serveTarGz(goodTarEntries));
+
+      await startInstallation(flowFor(served, { script }));
+
+      expect(uiCalls.at(-1)).toEqual({
+        function: "openLink",
+        message: "https://github.com/jonasalessi/cdd-lint-vs-code/blob/main/docs/errors.md#x4002",
+      });
+    });
+
     it("shows no message after a cancellation", async () => {
       const script = { cancelsProgress: true };
 
@@ -223,7 +230,7 @@ describe("the installation flow", () => {
 
       await startInstallation(flowFor(serveTarGz(goodTarEntries), { host }));
 
-      expect(calledFunctions()).toEqual(["showWarning"]);
+      expect(calledFunctions()).toEqual(["showProblem"]);
       expect(requestedUrls).toEqual([]);
     });
   });
