@@ -135,8 +135,8 @@ describe("BinaryResolver", () => {
       rmSync(cddOnPath);
       rmSync(cddLintOnPath);
       const location = { storageDir, platform: hostPlatform };
-      const brokenUpdate = managedBinaryPath(location, "v0.7.2");
-      const update = managedBinaryPath(location, "v0.7.1");
+      const brokenUpdate = managedBinaryPath(location, "v0.8.2");
+      const update = managedBinaryPath(location, "v0.8.1");
       [brokenUpdate, update, managedPath].forEach((path) =>
         mkdirSync(dirname(path), { recursive: true }),
       );
@@ -223,8 +223,8 @@ describe("BinaryResolver", () => {
       expect(startedFiles()).toEqual([cddOnPath, cddLintOnPath]);
     });
 
-    it("falls back to the managed binary from a cdd on PATH from v0.8.0 up", async () => {
-      putOnPath(cddOnPath, { stdout: "cdd v0.8.0\n" });
+    it("falls back to the managed binary from a cdd on PATH from v0.9.0 up", async () => {
+      putOnPath(cddOnPath, { stdout: "cdd v0.9.0\n" });
       mkdirSync(dirname(managedPath), { recursive: true });
       fake.respond(managedPath, validResponse);
 
@@ -282,13 +282,13 @@ describe("BinaryResolver", () => {
   });
 
   describe("a release newer than the tested range", () => {
-    const newerResponse: FakeResponse = { stdout: "cdd v0.8.0\n" };
+    const newerResponse: FakeResponse = { stdout: "cdd v0.9.0\n" };
 
     function newerBinary(binaryPath: string, isConfigured: boolean) {
       return {
         kind: "resolved",
         binaryPath,
-        untested: { versionToken: "v0.8.0", isConfigured },
+        untested: { versionToken: "v0.9.0", isConfigured },
       };
     }
 
@@ -322,8 +322,8 @@ describe("BinaryResolver", () => {
       await createResolver().resolve();
 
       expect(warnMessages).toEqual([
-        `The extension uses ${cddOnPath}, but cdd v0.8.0 is newer than the tested range: ` +
-          "v0.7.0 or later and earlier than v0.8.0",
+        `The extension uses ${cddOnPath}, but cdd v0.9.0 is newer than the tested range: ` +
+          "v0.7.0 or later and earlier than v0.9.0",
       ]);
     });
   });

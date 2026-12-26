@@ -24,7 +24,7 @@ function settle(order: Order) { ... }
 3. If the project has no `cdd.config.yaml`, open the command palette (`Ctrl+Shift+P`, or `Cmd+Shift+P` on macOS) and run `CDD: Create Configuration`. It asks for your languages, items and ICP limit.
 4. Open a `.go`, `.java`, `.kt`, `.ts`, `.tsx`, `.mts` or `.cts` file. The scores appear above each code unit.
 
-If the extension finds no `cdd` binary, it shows `CDD binary not found. Install CDD v0.7.1 from github.com? (X2001)`. Select `Install`, and the scores appear when the installation completes.
+If the extension finds no `cdd` binary, it shows `CDD binary not found. Install CDD v0.8.0 from github.com? (X2001)`. Select `Install`, and the scores appear when the installation completes.
 
 ## Features
 
@@ -46,7 +46,7 @@ Open the command palette (`Ctrl+Shift+P`, or `Cmd+Shift+P` on macOS) and type `C
 | `CDD: Analyze Current File`   | `Ctrl+Alt+A`      | `Cmd+Alt+A`       | Analyzes the file of the active editor. If the file has unsaved changes, it asks you to save it. |
 | `CDD: Toggle ICP Details`     | `Ctrl+Alt+D`      | `Shift+Cmd+Alt+D` | Shows or hides the points of each line in the file of the active editor.                         |
 | `CDD: Create Configuration`   |                   |                   | Runs `cdd init` in a terminal, which writes `cdd.config.yaml` in the root of the workspace.      |
-| `CDD: Install Managed Binary` |                   |                   | Downloads and installs cdd-lint `v0.7.1` after you approve it.                                   |
+| `CDD: Install Managed Binary` |                   |                   | Downloads and installs cdd-lint `v0.8.0` after you approve it.                                   |
 | `CDD: Select Binary`          |                   |                   | Lets you select a `cdd` binary and saves it in `cdd.binaryPath` in your user settings.           |
 | `CDD: Show Output`            |                   |                   | Shows the `CDD` Output Channel, with a log of each run of the binary.                            |
 
@@ -92,7 +92,7 @@ The extension analyzes the saved content of a file. Typing does not start an ana
 
 - VS Code 1.90 or later.
 - A trusted workspace. VS Code disables the extension in an untrusted workspace.
-- A `cdd` binary, version `v0.7.0` or later. The extension is tested with the versions earlier than `v0.8.0`, and uses a newer one only when it finds no tested version or when you select it. The extension can install the binary. See [The cdd binary](docs/cdd-binary.md) for how the extension finds, installs and updates it.
+- A `cdd` binary, version `v0.7.0` or later. The extension is tested with the versions earlier than `v0.9.0`, and uses a newer one only when it finds no tested version or when you select it. The extension can install the binary. See [The cdd binary](docs/cdd-binary.md) for how the extension finds, installs and updates it.
 - A `cdd.config.yaml` of version 2 in your project.
 
 **Limitations**

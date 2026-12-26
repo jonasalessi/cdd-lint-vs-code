@@ -12,15 +12,15 @@ If `cdd.binaryPath` is empty, the extension tries these locations in this order 
 2. `cdd-lint` on `PATH`. A `go install` of cdd-lint before `v0.3.0` produces this name. From `v0.3.0`, `go install github.com/jonasalessi/cdd-lint/cmd/cdd@latest` produces `cdd`.
 3. The managed binary that the extension installed. If more than one version is installed, the extension uses the newest valid one.
 
-A binary is valid when `<path> version` completes in 5 seconds and reports a version from `v0.7.0` and earlier than `v0.8.0`. This is the range that the extension is tested with. A development build (`dev`) is also valid. A binary with a version outside this range is skipped, and the extension tries the next location.
+A binary is valid when `<path> version` completes in 5 seconds and reports a version from `v0.7.0` and earlier than `v0.9.0`. This is the range that the extension is tested with. A development build (`dev`) is also valid. A binary with a version outside this range is skipped, and the extension tries the next location.
 
 ### A release newer than the tested range
 
-If no location has a valid binary, the extension uses the first binary with a version from `v0.8.0` up, with no question. It also uses such a binary when its path is in `cdd.binaryPath` or when you select it with `CDD: Select Binary`. The `CDD` Output Channel logs a warning with the path and the version.
+If no location has a valid binary, the extension uses the first binary with a version from `v0.9.0` up, with no question. It also uses such a binary when its path is in `cdd.binaryPath` or when you select it with `CDD: Select Binary`. The `CDD` Output Channel logs a warning with the path and the version.
 
 A newer release can change its report. When the extension cannot read the report, it shows no scores:
 
-- For a binary that the extension found, the status is `CDD: cdd v0.8.0 is not supported`, and an error names the version and the path, with the actions `Install`, `Select Binary` and `Learn More`. If you install the managed binary, the extension uses it.
+- For a binary that the extension found, the status is `CDD: cdd v0.9.0 is not supported`, and an error names the version and the path, with the actions `Install`, `Select Binary` and `Learn More`. If you install the managed binary, the extension uses it.
 - For a binary from `cdd.binaryPath`, the status is `CDD: configured binary not valid`.
 
 A failure that has another cause does not count as a report that the extension cannot read. For example, when `cdd.config.yaml` was deleted during the run or `cdd` has no permission to read the file, the status shows the title, the next step and the code that `cdd` gives, such as `E2001` of its [error reference](https://github.com/jonasalessi/cdd-lint/blob/main/docs/errors.md). The `CDD` Output Channel logs the complete error.
@@ -42,12 +42,12 @@ The status is `CDD: update cdd v0.6.0 to v0.7.0 or later`. The extension shows t
 
 The extension never downloads or installs a binary without your approval. The first installation starts only after one of these actions:
 
-- You select `Install` in the notification `CDD binary not found. Install CDD v0.7.1 from github.com? (X2001)`. The extension shows this notification a maximum of one time in each window session. If you select `Don't Ask Again`, the extension does not show it again.
+- You select `Install` in the notification `CDD binary not found. Install CDD v0.8.0 from github.com? (X2001)`. The extension shows this notification a maximum of one time in each window session. If you select `Don't Ask Again`, the extension does not show it again.
 - You run `CDD: Install Managed Binary` and select `Install` in the dialog.
 
 The installation is safe by design:
 
-- The first installation installs only cdd-lint `v0.7.1`, from `github.com`, over HTTPS.
+- The first installation installs only cdd-lint `v0.8.0`, from `github.com`, over HTTPS.
 - For the first installation, the extension compares the SHA-256 of the download with a value that is part of the extension. If the values are not equal, the installation stops.
 - The extension stores the binary in its own storage directory. It does not change `PATH` and does not need administrator rights.
 - The extension installs an update only after you select `Update`, or when you set `cdd.updates` to `auto`. Set `cdd.updates` to `off` to stop the daily request to `github.com`.
@@ -63,9 +63,9 @@ When `cdd.updates` is not `off`, the extension checks for a newer cdd-lint relea
 
 The extension offers a release only when all these conditions are true:
 
-- The tag is a stable SemVer 2.0 version, for example `v0.7.1`.
+- The tag is a stable SemVer 2.0 version, for example `v0.8.0`.
 - The release is later than the version of the binary in use. A development build gets no offer.
-- The release is in the range that this version of the extension is tested with: `v0.7.0` or later, and earlier than `v0.8.0`.
+- The release is in the range that this version of the extension is tested with: `v0.7.0` or later, and earlier than `v0.9.0`.
 - You did not select `Skip this version` for this release or for a later one.
 
 A binary with a version older than the range also gets this offer, so a new extension version can replace an old managed binary.

@@ -168,7 +168,7 @@ describe("checkForUpdate", () => {
   });
 
   it("requirement 3: shows nothing for a release out of the supported range", async () => {
-    routes[latestReleaseUrl] = { status: 302, location: tagLocation("v0.8.0") };
+    routes[latestReleaseUrl] = { status: 302, location: tagLocation("v0.9.0") };
 
     await checkForUpdate(flowWith());
 

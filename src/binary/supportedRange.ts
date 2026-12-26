@@ -5,7 +5,7 @@ import { compareReleases, type ReleaseVersion } from "./releaseVersion";
 // found.
 const supportedRange = {
   minimum: [0, 7, 0],
-  belowVersion: [0, 8, 0],
+  belowVersion: [0, 9, 0],
 } as const satisfies Record<string, ReleaseVersion["numbers"]>;
 
 export const minimumVersionText = `v${supportedRange.minimum.join(".")}`;

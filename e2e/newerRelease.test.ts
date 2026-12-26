@@ -33,7 +33,7 @@ suite("a cdd release newer than the tested range in cdd.binaryPath", () => {
     await activateExtension();
     await closeAllEditors();
     await installFakeCdd();
-    process.env.FAKE_CDD_VERSION = "v0.8.0";
+    process.env.FAKE_CDD_VERSION = "v0.9.0";
     binaryPath = copyFakeCdd();
     await setBinaryPath(binaryPath);
   });
@@ -78,7 +78,7 @@ suite("a cdd release newer than the tested range in cdd.binaryPath", () => {
     assert.deepEqual(messages.calls, [
       {
         level: "error",
-        message: `The CDD binary ${binaryPath} is not valid: the extension needs cdd v0.7.0 or later and earlier than v0.8.0. Select another binary, or clear cdd.binaryPath to find cdd automatically. (X2002)`,
+        message: `The CDD binary ${binaryPath} is not valid: the extension needs cdd v0.7.0 or later and earlier than v0.9.0. Select another binary, or clear cdd.binaryPath to find cdd automatically. (X2002)`,
         actions: ["Select Binary", "Open Settings", "Learn More"],
       },
     ]);

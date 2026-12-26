@@ -137,10 +137,10 @@ describe("statusText", () => {
   });
 
   it("names the version of an unsupported binary, with the command cdd.installBinary", () => {
-    const record: DocumentRecord = { ...recordOfState("unsupported-binary"), detail: "v0.8.0" };
+    const record: DocumentRecord = { ...recordOfState("unsupported-binary"), detail: "v0.9.0" };
 
     expect(statusOfRecord(record)).toEqual({
-      text: "CDD: cdd v0.8.0 is not supported",
+      text: "CDD: cdd v0.9.0 is not supported",
       detail: "Install the managed binary, select another binary, or update the extension. (X2004)",
       severity: "warning",
       busy: false,
