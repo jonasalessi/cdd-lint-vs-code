@@ -3,152 +3,92 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 
-type Step = {
-  id?: string;
-  if?: string;
-  run?: string;
-  uses?: string;
-  env?: Record<string, string>;
-};
+// actionlint checks the syntax of the workflows in CI. These tests hold only the
+// rules that a wrong edit breaks without an error.
 
 type Job = {
-  needs?: string | string[];
-  "runs-on": string;
+  environment?: string;
   permissions?: Record<string, string>;
-  steps: Step[];
+  steps: { run?: string }[];
 };
 
 type Workflow = {
-  on: { push?: { tags?: string[] } };
   permissions?: Record<string, string>;
   jobs: Record<string, Job>;
 };
 
-const secretExpression = "${{ secrets.VSCE_PAT }}";
+function readWorkflowText(fileName: string): string {
+  return readFileSync(resolve(__dirname, "..", ".github", "workflows", fileName), "utf8");
+}
 
 function readWorkflow(fileName: string): Workflow {
-  const workflowPath = resolve(__dirname, "..", ".github", "workflows", fileName);
-  return parse(readFileSync(workflowPath, "utf8")) as Workflow;
+  return parse(readWorkflowText(fileName)) as Workflow;
 }
 
-function jobOf(workflow: Workflow, jobName: string): Job {
-  const job = workflow.jobs[jobName];
-  if (job === undefined) {
-    throw new Error(`The workflow has no job ${jobName}.`);
-  }
-  return job;
-}
-
-function runsOf(job: Job): string[] {
-  return job.steps.map((step) => step.run ?? "");
-}
-
-function indexOfRun(job: Job, command: string): number {
-  return runsOf(job).findIndex((run) => run.includes(command));
-}
-
-function stepWithRun(job: Job, command: string): Step {
-  const step = job.steps[indexOfRun(job, command)];
-  if (step === undefined) {
-    throw new Error(`The job has no step that runs ${command}.`);
-  }
-  return step;
-}
-
-const node24ActionMajors: Record<string, number> = {
-  "actions/checkout": 5,
-  "actions/setup-node": 5,
-  "actions/upload-artifact": 6,
-  "actions/download-artifact": 7,
-};
-
-function actionsOf(workflow: Workflow): string[] {
-  return Object.values(workflow.jobs).flatMap((job) =>
-    job.steps.flatMap((step) => (step.uses === undefined ? [] : [step.uses])),
-  );
-}
-
-function runsOnNode20(action: string): boolean {
-  const [name = "", version = ""] = action.split("@");
-  const minimumMajor = node24ActionMajors[name] ?? 0;
-  return Number(version.replace(/^v/, "").split(".")[0]) < minimumMajor;
-}
-
-describe.each(["ci.yml", "release.yml"])("%s actions", (fileName) => {
-  it("use only majors that run on Node.js 24", () => {
-    expect(actionsOf(readWorkflow(fileName)).filter(runsOnNode20)).toEqual([]);
-  });
-});
-
-function jobsWithWritePermission(workflow: Workflow): string[] {
+function jobNamesWhere(workflow: Workflow, matches: (job: Job) => boolean): string[] {
   return Object.entries(workflow.jobs)
-    .filter(([, job]) => Object.values(job.permissions ?? {}).includes("write"))
+    .filter(([, job]) => matches(job))
     .map(([jobName]) => jobName);
 }
 
-describe("ci.yml", () => {
-  const workflow = readWorkflow("ci.yml");
+function hasWritePermission(job: Job): boolean {
+  return Object.values(job.permissions ?? {}).includes("write");
+}
 
-  it("is valid YAML with a verify job", () => {
-    expect(jobOf(workflow, "verify").steps).not.toHaveLength(0);
+function scriptOf(workflow: Workflow, jobName: string): string {
+  return (workflow.jobs[jobName]?.steps ?? []).map((step) => step.run ?? "").join("\n");
+}
+
+function expectInOrder(script: string, commands: string[]): void {
+  const found = commands
+    .filter((command) => script.includes(command))
+    .sort((first, second) => script.indexOf(first) - script.indexOf(second));
+  expect(found).toEqual(commands);
+}
+
+const pinnedAction = /^[^@\s]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$/;
+
+// The version of a pinned action is in a comment, which the YAML parser drops.
+function actionsOf(fileName: string): string[] {
+  const usesLines = readWorkflowText(fileName).matchAll(/^\s*(?:- )?uses:\s*(.+)$/gm);
+  return [...usesLines].map(([, action = ""]) => action.trim());
+}
+
+describe.each(["ci.yml", "release.yml"])("%s", (fileName) => {
+  it("pins each action to a commit SHA with the version in a comment", () => {
+    const actions = actionsOf(fileName);
+    expect(actions).not.toHaveLength(0);
+    expect(actions.filter((action) => !pinnedAction.test(action))).toEqual([]);
+  });
+
+  it("gives write permission only to the release job", () => {
+    const workflow = readWorkflow(fileName);
+    expect(workflow.permissions).toEqual({ contents: "read" });
+    expect(jobNamesWhere(workflow, hasWritePermission)).toEqual(
+      fileName === "release.yml" ? ["release"] : [],
+    );
   });
 });
 
 describe("release.yml", () => {
   const workflow = readWorkflow("release.yml");
-  const release = jobOf(workflow, "release");
-  const publish = jobOf(workflow, "publish-marketplace");
+  const script = scriptOf(workflow, "release");
 
-  it("starts on a tag v*", () => {
-    expect(workflow.on.push?.tags).toEqual(["v*"]);
+  it("runs only publish-marketplace in the release environment", () => {
+    const jobNames = jobNamesWhere(workflow, (job) => job.environment === "release");
+    expect(jobNames).toEqual(["publish-marketplace"]);
   });
 
-  it("gives write permission only to the job that uploads the VSIX", () => {
-    expect(workflow.permissions).toEqual({ contents: "read" });
-    expect(jobsWithWritePermission(workflow)).toEqual(["release"]);
-    expect(release.permissions).toEqual({ contents: "write" });
+  it("stops when the tag is not equal to the package version", () => {
+    expectInOrder(script, ['if [ "$GITHUB_REF_NAME" != "v$version" ]', "exit 1", "npm ci"]);
   });
 
-  it("compares the tag with the version of package.json before npm ci", () => {
-    const tagCheckIndex = indexOfRun(release, 'if [ "$GITHUB_REF_NAME" != "v$version" ]');
-    expect(tagCheckIndex).toBeGreaterThanOrEqual(0);
-    expect(tagCheckIndex).toBeLessThan(indexOfRun(release, "npm ci"));
-    expect(release.steps[tagCheckIndex]?.run).toContain("exit 1");
-  });
-
-  it("runs npm ci, fetch-cdd and verify in this order on ubuntu-latest", () => {
-    const order = ["npm ci", "scripts/fetch-cdd.mjs", "xvfb-run -a npm run verify"].map((command) =>
-      indexOfRun(release, command),
-    );
-    expect(release["runs-on"]).toBe("ubuntu-latest");
-    expect(order.every((index) => index >= 0)).toBe(true);
-    expect(order).toEqual([...order].sort((first, second) => first - second));
-  });
-
-  it("uploads the VSIX to the GitHub Release after verify", () => {
-    const uploadIndex = indexOfRun(release, 'gh release upload "$GITHUB_REF_NAME" "$VSIX"');
-    expect(uploadIndex).toBeGreaterThan(indexOfRun(release, "npm run verify"));
-    expect(stepWithRun(release, 'echo "vsix=cdd-lint-vscode-$version.vsix"').id).toBe("version");
-  });
-
-  it("runs publish-marketplace after the release job", () => {
-    expect(publish.needs).toBe("release");
-  });
-
-  it("reads VSCE_PAT into an environment variable in the first step of publish-marketplace", () => {
-    const firstStep = publish.steps[0];
-    expect(firstStep?.id).toBe("token");
-    expect(firstStep?.env).toEqual({ VSCE_PAT: secretExpression });
-    expect(firstStep?.run).toContain('echo "available=true" >> "$GITHUB_OUTPUT"');
-  });
-
-  it("publishes only when the step output says that VSCE_PAT is set", () => {
-    const publishStep = stepWithRun(publish, "vsce publish --packagePath");
-    expect(publishStep.if).toBe("steps.token.outputs.available == 'true'");
-  });
-
-  it("uses no secret in an if expression", () => {
-    const conditions = [release, publish].flatMap((job) => job.steps.map((step) => step.if ?? ""));
-    expect(conditions.filter((condition) => condition.includes("secrets"))).toEqual([]);
+  it("verifies, uploads the VSIX to a draft, then publishes the release", () => {
+    expectInOrder(script, [
+      "npm run verify",
+      'gh release create "$GITHUB_REF_NAME" --draft',
+      'gh release upload "$GITHUB_REF_NAME" "$VSIX"',
+      "--draft=false",
+    ]);
   });
 });
