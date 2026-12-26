@@ -193,6 +193,6 @@ The extension-host tests open VS Code windows. Do not use the keyboard or the mo
 2. Make your change, with tests.
 3. Run `CDD_BIN="$(command -v cdd)" npm run verify`. It must exit with code `0`.
 4. Open a pull request that explains what the change does and why.
-5. Wait for the maintainer to start CI. The runs of a pull request from a fork need an approval.
+5. Wait for the maintainer to start CI, which also checks the workflows with [actionlint](https://github.com/rhysd/actionlint). The runs of a pull request from a fork need an approval.
 
 A pull request is merged when CI is green on the three platforms, the maintainer approved the last commit, and each review conversation is resolved. A new commit removes an earlier approval.

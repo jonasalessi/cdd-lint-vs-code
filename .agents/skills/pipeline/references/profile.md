@@ -19,7 +19,7 @@
 | --- | --- |
 | Setup after clone | `npm ci`, and a `cdd` binary v0.1.0 or later on `PATH` (else `CDD_BIN="$(node scripts/fetch-cdd.mjs)"`); no git hooks |
 | Gate | `CDD_BIN="$(command -v cdd)" npm run verify`; without `cdd` on `PATH`, `CDD_BIN="$(node scripts/fetch-cdd.mjs)" npm run verify` |
-| Hosted CI | workflow `CI` (`.github/workflows/ci.yml`), job `verify` on `ubuntu-latest`, `macos-latest`, `windows-latest` |
+| Hosted CI | workflow `CI` (`.github/workflows/ci.yml`), job `verify` on `ubuntu-latest`, `macos-latest`, `windows-latest`; `actionlint` checks the workflows on `ubuntu-latest` |
 | Real entry point | `npm run build`, then `code --extensionDevelopmentPath="$PWD" <dir>`; in `<dir>` a config from `cdd init --yes --languages typescript` (or `contract/fixtures/no-violation/cdd.config.yaml`) and a small `.ts` file; read the CodeLens, the Problems panel, the CDD language status item and the `CDD` Output Channel; the binary alone: `cdd check <file> --all --explain --format json` |
 
 ## Dependencies
