@@ -35,6 +35,11 @@ function hasWritePermission(job: Job): boolean {
   return Object.values(job.permissions ?? {}).includes("write");
 }
 
+const writePermissions: Record<string, Record<string, Job["permissions"]>> = {
+  "ci.yml": { coverage: { contents: "read", "id-token": "write" } },
+  "release.yml": { release: { contents: "write" } },
+};
+
 function scriptOf(workflow: Workflow, jobName: string): string {
   return (workflow.jobs[jobName]?.steps ?? []).map((step) => step.run ?? "").join("\n");
 }
@@ -61,12 +66,13 @@ describe.each(["ci.yml", "release.yml"])("%s", (fileName) => {
     expect(actions.filter((action) => !pinnedAction.test(action))).toEqual([]);
   });
 
-  it("gives write permission only to the release job", () => {
+  it("gives write permission only to the job that needs it", () => {
     const workflow = readWorkflow(fileName);
+    const jobNames = jobNamesWhere(workflow, hasWritePermission);
     expect(workflow.permissions).toEqual({ contents: "read" });
-    expect(jobNamesWhere(workflow, hasWritePermission)).toEqual(
-      fileName === "release.yml" ? ["release"] : [],
-    );
+    expect(
+      Object.fromEntries(jobNames.map((name) => [name, workflow.jobs[name]?.permissions])),
+    ).toEqual(writePermissions[fileName]);
   });
 });
 

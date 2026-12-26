@@ -52,7 +52,8 @@ describe("README.md", () => {
     expect(lowerCaseReadme).toContain(`\`${mac}\``);
   });
 
-  it("has no image", () => {
-    expect(readme).not.toMatch(/!\[|<img/);
+  it("has no image other than the Codecov badge", () => {
+    const badge = "![codecov](https://codecov.io/gh/jonasalessi/cdd-lint-vs-code/graph/badge.svg";
+    expect(readme.replace(badge, "")).not.toMatch(/!\[|<img/);
   });
 });
