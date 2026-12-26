@@ -7,13 +7,13 @@ type Step = {
   id?: string;
   if?: string;
   run?: string;
-  uses?: string;
   env?: Record<string, string>;
 };
 
 type Job = {
   needs?: string | string[];
   "runs-on": string;
+  environment?: string;
   permissions?: Record<string, string>;
   steps: Step[];
 };
@@ -26,9 +26,12 @@ type Workflow = {
 
 const secretExpression = "${{ secrets.VSCE_PAT }}";
 
+function readWorkflowText(fileName: string): string {
+  return readFileSync(resolve(__dirname, "..", ".github", "workflows", fileName), "utf8");
+}
+
 function readWorkflow(fileName: string): Workflow {
-  const workflowPath = resolve(__dirname, "..", ".github", "workflows", fileName);
-  return parse(readFileSync(workflowPath, "utf8")) as Workflow;
+  return parse(readWorkflowText(fileName)) as Workflow;
 }
 
 function jobOf(workflow: Workflow, jobName: string): Job {
@@ -62,21 +65,29 @@ const node24ActionMajors: Record<string, number> = {
   "actions/download-artifact": 7,
 };
 
-function actionsOf(workflow: Workflow): string[] {
-  return Object.values(workflow.jobs).flatMap((job) =>
-    job.steps.flatMap((step) => (step.uses === undefined ? [] : [step.uses])),
-  );
+const pinnedAction = /^([^@\s]+)@[0-9a-f]{40} # v(\d+)\.\d+\.\d+$/;
+
+// The version of a pinned action is in a comment, which the YAML parser drops.
+function actionsOf(fileName: string): string[] {
+  const usesLines = readWorkflowText(fileName).matchAll(/^\s*(?:- )?uses:\s*(.+)$/gm);
+  return [...usesLines].map(([, action = ""]) => action.trim());
 }
 
-function runsOnNode20(action: string): boolean {
-  const [name = "", version = ""] = action.split("@");
-  const minimumMajor = node24ActionMajors[name] ?? 0;
-  return Number(version.replace(/^v/, "").split(".")[0]) < minimumMajor;
+function runsOnNode24(action: string): boolean {
+  const [, name = "", major = ""] = pinnedAction.exec(action) ?? [];
+  return Number(major) >= (node24ActionMajors[name] ?? 1);
 }
 
 describe.each(["ci.yml", "release.yml"])("%s actions", (fileName) => {
+  const actions = actionsOf(fileName);
+
+  it("are pinned to a commit SHA with the version in a comment", () => {
+    expect(actions).not.toHaveLength(0);
+    expect(actions.filter((action) => !pinnedAction.test(action))).toEqual([]);
+  });
+
   it("use only majors that run on Node.js 24", () => {
-    expect(actionsOf(readWorkflow(fileName)).filter(runsOnNode20)).toEqual([]);
+    expect(actions.filter((action) => !runsOnNode24(action))).toEqual([]);
   });
 });
 
@@ -91,6 +102,11 @@ describe("ci.yml", () => {
 
   it("is valid YAML with a verify job", () => {
     expect(jobOf(workflow, "verify").steps).not.toHaveLength(0);
+  });
+
+  it("has a read-only token", () => {
+    expect(workflow.permissions).toEqual({ contents: "read" });
+    expect(jobsWithWritePermission(workflow)).toEqual([]);
   });
 });
 
@@ -131,8 +147,22 @@ describe("release.yml", () => {
     expect(stepWithRun(release, 'echo "vsix=cdd-lint-vscode-$version.vsix"').id).toBe("version");
   });
 
+  it("uploads the VSIX to a draft and publishes the release after the upload", () => {
+    const { run = "" } = stepWithRun(release, "gh release upload");
+    const order = ["gh release create", "gh release upload", "--draft=false"].map((command) =>
+      run.indexOf(command),
+    );
+    expect(run).toContain('gh release create "$GITHUB_REF_NAME" --draft');
+    expect(order).toEqual([...order].sort((first, second) => first - second));
+  });
+
   it("runs publish-marketplace after the release job", () => {
     expect(publish.needs).toBe("release");
+  });
+
+  it("runs only publish-marketplace in the release environment", () => {
+    expect(publish.environment).toBe("release");
+    expect(release.environment).toBeUndefined();
   });
 
   it("reads VSCE_PAT into an environment variable in the first step of publish-marketplace", () => {
