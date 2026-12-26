@@ -19,7 +19,7 @@
 | --- | --- |
 | Setup after clone | `npm ci`, and a `cdd` binary v0.1.0 or later on `PATH` (else `CDD_BIN="$(node scripts/fetch-cdd.mjs)"`); no git hooks |
 | Gate | `CDD_BIN="$(command -v cdd)" npm run verify`; without `cdd` on `PATH`, `CDD_BIN="$(node scripts/fetch-cdd.mjs)" npm run verify` |
-| Hosted CI | workflow `CI` (`.github/workflows/ci.yml`), job `verify` on `ubuntu-latest`, `macos-latest`, `windows-latest`; `actionlint` checks the workflows on `ubuntu-latest` |
+| Hosted CI | workflow `CI` (`.github/workflows/ci.yml`), job `verify` on `ubuntu-latest`, `macos-latest`, `windows-latest`; `actionlint` checks the workflows on `ubuntu-latest`; job `coverage` on `ubuntu-latest` (`npm run test:coverage`, Codecov upload) |
 | Real entry point | `npm run build`, then `code --extensionDevelopmentPath="$PWD" <dir>`; in `<dir>` a config from `cdd init --yes --languages typescript` (or `contract/fixtures/no-violation/cdd.config.yaml`) and a small `.ts` file; read the CodeLens, the Problems panel, the CDD language status item and the `CDD` Output Channel; the binary alone: `cdd check <file> --all --explain --format json` |
 
 ## Dependencies
@@ -60,7 +60,7 @@
 | Network and install | `src/install/downloadAsset.ts` (`https:` to `github.com`, `*.githubusercontent.com`, 5 redirects, 60 s), `verifyChecksum.ts` against `pinnedAssets` in `src/binary/pinnedRelease.ts`, `extractBinary.ts`, `installManagedBinary.ts` (`staging-*` in global storage), consent in `installFlow.ts`; `scripts/fetch-cdd.mjs` in CI |
 | Resource bounds | `checkTimeLimitMs` 10 s `SIGKILL` in `runCddCheck.ts`, `versionTimeLimitMs` 5 s in `validateBinary.ts`, `execFile` output buffer, download time limit, 50 ms delay and one pipeline per document in `requestQueue.ts` |
 | Logs | `CDD` Output Channel, `src/logging/logger.ts` |
-| CI permissions | `release.yml` `contents: read`, only job `release` has `contents: write`, only job `publish-marketplace` runs in the `release` environment (`v*` tags, approval of the maintainer); `ci.yml` `contents: read`; actions pinned to a commit SHA (`src/workflows.test.ts`) |
+| CI permissions | `release.yml` `contents: read`, only job `release` has `contents: write`, only job `publish-marketplace` runs in the `release` environment (`v*` tags, approval of the maintainer); `ci.yml` `contents: read`, only job `coverage` has `id-token: write` (Codecov upload with OIDC); actions pinned to a commit SHA (`src/workflows.test.ts`) |
 | Dependency directives | `package.json`: no `overrides`, no `git+`, `file:` or `github:` source |
 
 | Actor | Controls |

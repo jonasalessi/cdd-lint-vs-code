@@ -1,5 +1,7 @@
 # CDD Lint
 
+[![codecov](https://codecov.io/gh/jonasalessi/cdd-lint-vs-code/graph/badge.svg?token=VYHJPW9HA1)](https://codecov.io/gh/jonasalessi/cdd-lint-vs-code)
+
 See how hard your code is to understand, directly in VS Code.
 
 CDD Lint shows a complexity score above each code unit, such as a class or a file, and it warns you when one is over the limit of your team. You get this feedback each time you save a file, before the code review and before CI.

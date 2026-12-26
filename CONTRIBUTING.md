@@ -155,6 +155,7 @@ If no score appears, the CDD item of the language status shows the reason. Also 
 | `npm run test:e2e`      | Runs the extension-host tests in a downloaded copy of VS Code, with a fake binary. |
 | `npm run package`       | Creates the VSIX file and checks its content.                                      |
 | `npm run verify`        | Runs all the commands above, in this order. Run it before you open a pull request. |
+| `npm run test:coverage` | Runs the unit tests and writes their coverage to `coverage/lcov.info`.             |
 
 The contract tests need the path of the real binary:
 
