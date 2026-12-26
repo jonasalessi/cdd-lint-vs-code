@@ -10,6 +10,7 @@ const severities: Record<StatusSeverity, vscode.LanguageStatusSeverity> = {
 export function showStatus(item: vscode.LanguageStatusItem, status: StatusText): void {
   const { commandId } = status;
   item.text = status.text;
+  item.detail = status.detail;
   item.severity = severities[status.severity];
   item.busy = status.busy;
   item.command =

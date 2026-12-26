@@ -1,3 +1,4 @@
+import { downloadFailed } from "@app/problems/installProblems";
 import type { DownloadResponse, HttpsGetFunction } from "./downloadTypes";
 import { isAllowedDownloadUrl, redirectTargetOf } from "./downloadUrl";
 
@@ -24,17 +25,19 @@ export async function openFinalResponse(
   }
   response.resume();
   if (redirectsLeft === 0) {
-    throw new Error(`The download has more than ${maxRedirects} redirects.`);
+    throw downloadFailed.error(`The download has more than ${maxRedirects} redirects.`);
   }
   return openFinalResponse({ ...hop, url: redirectTargetOf(location, hop.url) }, redirectsLeft - 1);
 }
 
 function openAllowedUrl(hop: Hop): Promise<DownloadResponse> {
   if (!isAllowedDownloadUrl(hop.url)) {
-    return Promise.reject(new Error(`The download URL ${hop.url} is not allowed.`));
+    return Promise.reject(downloadFailed.error(`The download URL ${hop.url} is not allowed.`));
   }
   return new Promise((resolve, reject) => {
-    hop.httpsGet(hop.url, { signal: hop.signal }, resolve).on("error", reject);
+    hop.httpsGet(hop.url, { signal: hop.signal }, resolve).on("error", (error) => {
+      reject(hop.signal.aborted ? error : downloadFailed.error(error.message));
+    });
   });
 }
 
@@ -43,5 +46,5 @@ function successfulResponse(response: DownloadResponse): DownloadResponse {
     return response;
   }
   response.resume();
-  throw new Error(`The download failed with HTTP status ${response.statusCode}.`);
+  throw downloadFailed.error(`The download failed with HTTP status ${response.statusCode}.`);
 }

@@ -1,6 +1,8 @@
 import type { ConfigResolution } from "@app/config/ConfigResolver";
-import type { AnalysisNotifications } from "./analysisDependencies";
-import { recordOfState, type DocumentRecord } from "./documentRecord";
+import { configFileName } from "@app/config/findConfig";
+import { configNotValid } from "@app/problems/configProblems";
+import type { AnalysisNotifications } from "./analysisNotifications";
+import { recordOfProblem, recordOfState, type DocumentRecord } from "./documentRecord";
 
 export type ConfigProblem = Exclude<ConfigResolution, { kind: "resolved" }>;
 
@@ -17,6 +19,7 @@ export function recordOfConfigProblem(
     notify.outputFileConfigured(notice);
     return recordOfState("output-file-configured");
   }
-  notify.configNotValid(notice);
-  return recordOfState("error");
+  const problem = configNotValid.of(configFileName, config.reason);
+  notify.configNotValid(notice, problem);
+  return recordOfProblem(problem);
 }

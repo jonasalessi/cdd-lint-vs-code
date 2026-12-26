@@ -1,5 +1,6 @@
 import { installManagedBinary } from "@app/install/installManagedBinary";
 import type { InstallDependencies, InstallOutcome } from "@app/install/installTypes";
+import { logTextOf } from "@app/problems/problemText";
 import { updateAssetOf } from "./updateAssetOf";
 
 export type UpdateInstall = InstallDependencies & {
@@ -24,5 +25,5 @@ export async function applyUpdate(tag: string, update: UpdateInstall): Promise<v
 }
 
 function reasonOf(outcome: InstallOutcome): string {
-  return outcome.kind === "failed" ? outcome.reason : outcome.kind;
+  return outcome.kind === "failed" ? logTextOf(outcome.problem) : outcome.kind;
 }

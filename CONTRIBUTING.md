@@ -79,6 +79,7 @@ For example, `buildLenses.ts` returns `{ line, scoreTitle, tooltipLines, toggleT
 | `src/icp-details/` | Builds the line labels and the construct hover from the occurrences of a record, and holds which files show the labels.                  | `buildLineDetails.ts`, `buildHoverLines.ts`               |
 | `src/diagnostics/` | Builds the diagnostics from a record.                                                                                                    | `buildDiagnostics.ts`                                     |
 | `src/status/`      | The language status item and the notifications, each shown a limited number of times.                                                    | `statusText.ts`, `analysisNotifications.ts`               |
+| `src/problems/`    | The catalog of the errors that the user sees: code, title, message, hint and link.                                                       | `problem.ts`, `runProblems.ts`                            |
 | `src/logging/`     | The `CDD` Output Channel.                                                                                                                | `logger.ts`                                               |
 | `contract/`        | Contract tests. They run the real binary on small fixture projects and check the facts that `classifyRun` depends on.                    | `checkRows.contract.test.ts`                              |
 | `e2e/`             | Extension-host tests. They run in a real VS Code with a fake binary, so each test controls the response of the binary.                   | `analysis.test.ts`, `fake-cdd/cdd`                        |
@@ -177,6 +178,7 @@ The extension-host tests open VS Code windows. Do not use the keyboard or the mo
 - Keep a function small, with one responsibility and a maximum of 4 parameters.
 - Keep one responsibility in each file. The folders in `src/` are feature-based.
 - Import a file of another feature folder with `@app/<feature>/<file>`, which `tsconfig.json` maps to `src/`. Import a file of the same folder with `./<file>`. ESLint rejects `../` imports.
+- Define each error that the user sees in `src/problems/`, and add its code to `docs/errors.md`. A unit test compares the two. Do not change the meaning of a released code, and do not use it again for another error.
 - Import `vscode` only in the adapter files that `eslint.config.mjs` lists. Put all decision logic in the other files, so that unit tests cover it.
 - The extension never calculates ICP. The `cdd` binary is the only source of the scores.
 - Keep the hand-kept lists equal. `pinnedAssets` in `src/binary/pinnedRelease.ts` must equal `assets` in `scripts/fetch-cdd.mjs`. A file added to the VSIX goes in both `.vscodeignore` and `allowedFiles` of `scripts/check-vsix.mjs`.

@@ -1,6 +1,8 @@
 import { existsSync } from "node:fs";
 import * as vscode from "vscode";
+import { readBinaryPathSetting } from "@app/binary/binaryPathSetting";
 import type { BinaryResolver } from "@app/binary/BinaryResolver";
+import { showProblem } from "@app/status/notificationUi";
 import { planConfigCreation, rootConfigPath, type ConfigCreationPlan } from "./planConfigCreation";
 
 type InitRun = Extract<ConfigCreationPlan, { kind: "run-init" }>;
@@ -17,11 +19,12 @@ async function createConfiguration(binaryResolver: BinaryResolver): Promise<void
     workspaceFolderPath,
     hasConfig: workspaceFolderPath !== undefined && existsSync(rootConfigPath(workspaceFolderPath)),
     binary: await binaryResolver.resolve(),
+    binaryPathSetting: readBinaryPathSetting(),
   });
   if (plan.kind === "run-init") {
     openInitTerminal(plan);
   } else {
-    void vscode.window.showInformationMessage(plan.message);
+    showProblem(plan.notice);
   }
 }
 

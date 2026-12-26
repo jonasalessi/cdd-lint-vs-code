@@ -1,5 +1,5 @@
 import type { BinaryResolution } from "@app/binary/binaryResolution";
-import type { AnalysisNotifications } from "./analysisDependencies";
+import type { AnalysisNotifications } from "./analysisNotifications";
 import { recordOfState, type DocumentRecord } from "./documentRecord";
 
 export type BinaryProblem = Exclude<BinaryResolution, { kind: "resolved" }>;

@@ -1,22 +1,19 @@
 import { join } from "node:path";
 import type { BinaryResolution } from "@app/binary/binaryResolution";
+import type { NoticeContent } from "@app/status/notice";
+import { configExistsNotice, missingBinaryNotice, noFolderNotice } from "./configCreationNotice";
 import { configFileName } from "./findConfig";
 
 export type ConfigCreationFacts = {
   workspaceFolderPath: string | undefined;
   hasConfig: boolean;
   binary: BinaryResolution;
+  binaryPathSetting: string;
 };
 
 export type ConfigCreationPlan =
   | { kind: "run-init"; binaryPath: string; workingDirectory: string; arguments: string[] }
-  | { kind: "message"; message: string };
-
-export const noFolderMessage =
-  "Open a file of a workspace folder, then create the CDD configuration.";
-export const configExistsMessage = `This workspace folder already has a ${configFileName}.`;
-export const noBinaryMessage =
-  'CDD needs the cdd binary to create the configuration. Run "CDD: Install Managed Binary" or "CDD: Select Binary".';
+  | { kind: "problem"; notice: NoticeContent };
 
 export function rootConfigPath(workspaceFolderPath: string): string {
   return join(workspaceFolderPath, configFileName);
@@ -24,20 +21,19 @@ export function rootConfigPath(workspaceFolderPath: string): string {
 
 export function planConfigCreation(facts: ConfigCreationFacts): ConfigCreationPlan {
   if (facts.workspaceFolderPath === undefined) {
-    return message(noFolderMessage);
+    return { kind: "problem", notice: noFolderNotice };
   }
   if (facts.hasConfig) {
-    return message(configExistsMessage);
+    return {
+      kind: "problem",
+      notice: configExistsNotice(rootConfigPath(facts.workspaceFolderPath)),
+    };
   }
   return facts.binary.kind === "resolved"
     ? runInit(facts.binary.binaryPath, facts.workspaceFolderPath)
-    : message(noBinaryMessage);
+    : { kind: "problem", notice: missingBinaryNotice(facts.binary, facts.binaryPathSetting) };
 }
 
 function runInit(binaryPath: string, workingDirectory: string): ConfigCreationPlan {
   return { kind: "run-init", binaryPath, workingDirectory, arguments: ["init"] };
-}
-
-function message(text: string): ConfigCreationPlan {
-  return { kind: "message", message: text };
 }

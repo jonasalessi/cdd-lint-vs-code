@@ -1,3 +1,4 @@
+import type { Problem } from "@app/problems/problem";
 import type { RunOutcome } from "./runOutcome";
 import type { DocumentUnit } from "./documentUnits";
 
@@ -17,6 +18,8 @@ export type RecordState =
 export type DocumentRecord = {
   state: RecordState;
   detail?: string;
+  // Why the analysis failed, for the state error.
+  problem?: Problem;
   // True when the outdated binary comes from cdd.binaryPath.
   isConfiguredBinary?: boolean;
   units: DocumentUnit[];
@@ -26,6 +29,10 @@ export type DocumentRecord = {
 
 export function recordOfState(state: RecordState): DocumentRecord {
   return { state, units: [], blocked: false, isStale: false };
+}
+
+export function recordOfProblem(problem: Problem): DocumentRecord {
+  return { ...recordOfState("error"), problem };
 }
 
 export function recordOfOutcome(outcome: RunOutcome): DocumentRecord {

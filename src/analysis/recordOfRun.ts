@@ -2,7 +2,7 @@ import type { ResolvedBinary, UntestedVersion } from "@app/binary/binaryResoluti
 import type { AnalysisDependencies } from "./analysisDependencies";
 import { recordOfBinaryProblem, type BinaryProblem } from "./binaryProblemRecord";
 import type { ClassifiedRun } from "./describeRun";
-import { recordOfOutcome, type DocumentRecord } from "./documentRecord";
+import { recordOfOutcome, recordOfProblem, type DocumentRecord } from "./documentRecord";
 import { hasUnreadableReport } from "./unreadableReport";
 
 export function recordOfRun(
@@ -11,7 +11,7 @@ export function recordOfRun(
   dependencies: AnalysisDependencies,
 ): DocumentRecord {
   if (binary.untested === undefined || !hasUnreadableReport(run)) {
-    return recordOfOutcome(run.outcome);
+    return run.problem ? recordOfProblem(run.problem) : recordOfOutcome(run.outcome);
   }
   // The next analysis looks for a supported binary again. Another window can have installed one.
   dependencies.binaryResolver.clearCache("report-not-readable");

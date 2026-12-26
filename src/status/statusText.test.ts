@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { recordOfState, type DocumentRecord } from "@app/analysis/documentRecord";
+import { recordOfProblem, recordOfState, type DocumentRecord } from "@app/analysis/documentRecord";
 import type { DocumentUnit } from "@app/analysis/documentUnits";
 import { documentUnitOf } from "@app/analysis/unitFixtures";
+import { runTooLong } from "@app/problems/runProblems";
 import { statusText, type StatusInput } from "./statusText";
 
 function unit(name: string, total: number, limit: number): DocumentUnit {
@@ -118,6 +119,7 @@ describe("statusText", () => {
   it("row 9: no-binary has the command cdd.installBinary", () => {
     expect(statusOfRecord(recordOfState("no-binary"))).toEqual({
       text: "CDD: binary not found",
+      detail: "Install the managed binary, or select a cdd binary. (X2001)",
       severity: "warning",
       busy: false,
       commandId: "cdd.installBinary",
@@ -127,6 +129,7 @@ describe("statusText", () => {
   it("row 10: invalid-binary has the command cdd.selectBinary", () => {
     expect(statusOfRecord(recordOfState("invalid-binary"))).toEqual({
       text: "CDD: configured binary not valid",
+      detail: "Select another binary, or clear cdd.binaryPath to find cdd automatically. (X2002)",
       severity: "warning",
       busy: false,
       commandId: "cdd.selectBinary",
@@ -138,14 +141,20 @@ describe("statusText", () => {
 
     expect(statusOfRecord(record)).toEqual({
       text: "CDD: cdd v0.8.0 is not supported",
+      detail: "Install the managed binary, select another binary, or update the extension. (X2004)",
       severity: "warning",
       busy: false,
       commandId: "cdd.installBinary",
     });
   });
 
-  it("shows a path with a comma as a file that is not supported", () => {
-    expect(statusOfRecord(recordOfState("unsupported-path")).text).toBe("CDD: file not supported");
+  it("tells that the path has a comma, with the next step", () => {
+    expect(statusOfRecord(recordOfState("unsupported-path"))).toEqual({
+      text: "CDD: path with a comma is not supported",
+      detail: "Remove the comma from the name of the folder. (X3008)",
+      severity: "warning",
+      busy: false,
+    });
   });
 
   it.each([
@@ -160,6 +169,7 @@ describe("statusText", () => {
 
     expect(statusOfRecord(record)).toEqual({
       text: "CDD: update cdd v0.6.0 to v0.7.0 or later",
+      detail: "Please update cdd to see your ICP scores. (X2003)",
       severity: "warning",
       busy: false,
       commandId,
@@ -169,6 +179,7 @@ describe("statusText", () => {
   it("row 11: output-file-configured", () => {
     expect(statusOfRecord(recordOfState("output-file-configured"))).toEqual({
       text: "CDD: reporter.outputFile is not supported in the editor",
+      detail: "Remove reporter.outputFile from the file. (X1002)",
       severity: "warning",
       busy: false,
     });
@@ -179,17 +190,24 @@ describe("statusText", () => {
 
     expect(statusOfRecord(record)).toEqual({
       text: "CDD: syntax error at 3:14",
+      detail: "Correct the file, then save it. (X3009)",
       severity: "warning",
       busy: false,
     });
   });
 
-  it("row 13: error has the command cdd.showOutput", () => {
-    expect(statusOfRecord(recordOfState("error"))).toEqual({
-      text: "CDD: analysis failed",
+  it("row 13: error shows the title and the next step, and opens the Output Channel", () => {
+    expect(statusOfRecord(recordOfProblem(runTooLong.of(10)))).toEqual({
+      text: "CDD: Analysis took too long",
+      detail:
+        "Split the file, or add it to `exclude` in cdd.config.yaml if it is generated. (X3001)",
       severity: "error",
       busy: false,
       commandId: "cdd.showOutput",
     });
+  });
+
+  it("row 13: error with no problem", () => {
+    expect(statusOfRecord(recordOfState("error")).text).toBe("CDD: analysis failed");
   });
 });

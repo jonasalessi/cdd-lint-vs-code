@@ -1,11 +1,13 @@
 import { relative } from "node:path";
-import type { AnalysisNotifications, ConfigNotice } from "@app/analysis/analysisDependencies";
+import type { AnalysisNotifications, ConfigNotice } from "@app/analysis/analysisNotifications";
+import { outputFileConfigured } from "@app/problems/configProblems";
+import type { Problem } from "@app/problems/problem";
 import {
   invalidBinaryNotice,
   outdatedBinaryNotice,
   unsupportedBinaryNotice,
 } from "./binaryNotices";
-import { showOnce, type CommandCall, type Notice, type NotificationUi } from "./notice";
+import { showOnce, type Notice, type NoticeActions, type NotificationUi } from "./notice";
 import type { NotifyOnce } from "./notifyOnce";
 
 export type NotificationDependencies = {
@@ -17,9 +19,8 @@ export type NotificationDependencies = {
   canInstall: boolean;
 };
 
+export const openConfigurationAction = "Open Configuration";
 export const showOutputAction = "Show Output";
-
-const showOutputCall: CommandCall = { commandId: "cdd.showOutput", commandArguments: [] };
 
 // The notification table of plan section 3.11. No function waits for the answer of the user.
 export function createAnalysisNotifications(
@@ -36,7 +37,8 @@ export function createAnalysisNotifications(
       showOnce(outdatedBinaryNotice(binary, dependencies.canInstall), dependencies),
     unsupportedBinary: (binary) =>
       showOnce(unsupportedBinaryNotice(binary, dependencies.canInstall), dependencies),
-    configNotValid: (notice) => showOnce(configNotValidNotice(notice), dependencies),
+    configNotValid: (notice, problem) =>
+      showOnce(configNotValidNotice(notice, problem), dependencies),
     outputFileConfigured: (notice) => showOnce(outputFileNotice(notice), dependencies),
   };
 }
@@ -47,12 +49,16 @@ export function resetConfigNotifications(once: NotifyOnce, configPath: string): 
   once.reset(outputFileKey(configPath));
 }
 
-function configNotValidNotice(notice: ConfigNotice): Notice {
+function configNotValidNotice(notice: ConfigNotice, problem: Problem): Notice {
+  const message = `The CDD configuration ${relativeConfigPath(notice)} is not valid: ${problem.message}`;
   return {
     key: configNotValidKey(notice.configPath),
     level: "error",
-    message: `The CDD configuration ${relativeConfigPath(notice)} is not valid.`,
-    commandOfAction: { [showOutputAction]: showOutputCall },
+    problem: { ...problem, message },
+    actions: {
+      ...openConfigurationChoice(notice.configPath),
+      [showOutputAction]: (ui) => ui.runCommand("cdd.showOutput"),
+    },
   };
 }
 
@@ -60,9 +66,13 @@ function outputFileNotice(notice: ConfigNotice): Notice {
   return {
     key: outputFileKey(notice.configPath),
     level: "warning",
-    message: `CDD cannot analyze files in the editor while reporter.outputFile is set in ${relativeConfigPath(notice)}.`,
-    commandOfAction: {},
+    problem: outputFileConfigured.of(relativeConfigPath(notice)),
+    actions: openConfigurationChoice(notice.configPath),
   };
+}
+
+export function openConfigurationChoice(configPath: string): NoticeActions {
+  return { [openConfigurationAction]: (ui) => ui.openFile(configPath) };
 }
 
 function configNotValidKey(configPath: string): string {

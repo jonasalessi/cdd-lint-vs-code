@@ -8,7 +8,7 @@ type ShownMessage = { message: string; actions: string[] };
 const hostWithAsset: InstallHost = { platform: "linux", arch: "x64" };
 const hostWithNoAsset: InstallHost = { platform: "win32", arch: "arm64" };
 const promptActions = ["Install", "Select Binary", "Not Now", "Don't Ask Again"];
-const promptMessage = "CDD binary not found. Install CDD v0.7.1 from github.com?";
+const promptMessage = "CDD binary not found. Install CDD v0.7.1 from github.com? (X2001)";
 
 function answersAreHandled(): Promise<void> {
   return new Promise((resolve) => setImmediate(resolve));
@@ -23,9 +23,15 @@ describe("notifyNoBinary", () => {
   function promptOfNewSession(host: InstallHost = hostWithAsset): InstallPrompt {
     return {
       host,
-      showWarning: (message, ...actions) => {
-        shownMessages.push({ message, actions });
-        return Promise.resolve(answer);
+      ui: {
+        showWarning: (message, ...actions) => {
+          shownMessages.push({ message, actions });
+          return Promise.resolve(answer);
+        },
+        showError: () => Promise.resolve(undefined),
+        runCommand: () => {},
+        openFile: () => {},
+        openLink: () => {},
       },
       globalState: {
         get: (key) => storedValues.get(key),
@@ -120,7 +126,7 @@ describe("notifyNoBinary", () => {
 
   it("returns before the user answers", () => {
     const prompt = promptOfNewSession();
-    prompt.showWarning = () => new Promise(() => {});
+    prompt.ui.showWarning = () => new Promise(() => {});
 
     expect(notifyNoBinary(prompt)).toBeUndefined();
   });
@@ -132,8 +138,8 @@ describe("notifyNoBinary", () => {
       expect(shownMessages).toEqual([
         {
           message:
-            'No prebuilt CDD binary exists for win32-arm64. Install it with "go install github.com/jonasalessi/cdd-lint/cmd/cdd@latest", then run "CDD: Select Binary".',
-          actions: [],
+            'No prebuilt CDD binary exists for win32-arm64. Install it with "go install github.com/jonasalessi/cdd-lint/cmd/cdd@latest", then run "CDD: Select Binary". (X2005)',
+          actions: ["Learn More"],
         },
       ]);
     });

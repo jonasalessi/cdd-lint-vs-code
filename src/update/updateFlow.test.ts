@@ -249,9 +249,9 @@ describe("checkForUpdate", () => {
 
     await expectNoUpdate();
     expect(executedFiles.filter((file) => file.includes("staging-"))).toEqual([]);
-    expect(logLines).toEqual([
-      `CDD v0.7.1 was not installed: The SHA-256 of ${assetName} is not equal to the expected value.`,
-    ]);
+    expect(logLines).toHaveLength(1);
+    expect(logLines[0]).toContain("CDD v0.7.1 was not installed: [X4002] ");
+    expect(logLines[0]).toContain(`The SHA-256 of ${assetName} is not equal`);
   });
 
   it("requirement 5: does not switch to a new binary whose cdd version fails", async () => {
@@ -283,7 +283,8 @@ describe("checkForUpdate", () => {
     await checkForUpdate(flowWith({ httpsGet: noNetwork }));
 
     await expectNoUpdate();
-    expect(logLines).toEqual(["The update check failed: getaddrinfo ENOTFOUND github.com"]);
+    expect(logLines).toHaveLength(1);
+    expect(logLines[0]).toContain("[X5001] Update check failed: getaddrinfo ENOTFOUND github.com");
   });
 
   it("requirement 10: never replaces a binary from PATH and names its upgrade command", async () => {

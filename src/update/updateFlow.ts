@@ -1,3 +1,5 @@
+import { logTextOf } from "@app/problems/problemText";
+import { updateCheckFailed } from "@app/problems/updateProblems";
 import { checkClaimsIn } from "./checkClaim";
 import { currentBinaryOf } from "./currentBinary";
 import { decideUpdate } from "./decideUpdate";
@@ -16,7 +18,7 @@ export async function checkForUpdate(flow: UpdateFlow): Promise<void> {
     await checkAndOffer(flow);
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
-    flow.log(`The update check failed: ${reason}`);
+    flow.log(logTextOf(updateCheckFailed.of(reason)));
   }
 }
 

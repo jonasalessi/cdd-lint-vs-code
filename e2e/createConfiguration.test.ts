@@ -1,6 +1,7 @@
 import * as assert from "node:assert/strict";
 import * as vscode from "vscode";
-import { fakeCddPath, installFakeCdd, uninstallFakeCdd } from "./helpers/fakeCdd";
+import { fakeCddPath, installFakeCdd, setBinaryPath, uninstallFakeCdd } from "./helpers/fakeCdd";
+import { replaceMessageFunctions } from "./helpers/messages";
 import { waitFor } from "./helpers/waitFor";
 import { activateExtension, closeAllEditors, workspacePath } from "./helpers/workspace";
 
@@ -36,5 +37,22 @@ suite("create configuration", () => {
     assert.equal(options.shellPath, fakeCddPath);
     assert.deepEqual(options.shellArgs, ["init"]);
     assert.equal(options.cwd, workspacePath());
+  });
+
+  test("cdd.createConfiguration tells why the binary cannot be used", async () => {
+    const messages = replaceMessageFunctions();
+    try {
+      await setBinaryPath(workspacePath("no-config", "missing-cdd"));
+
+      await vscode.commands.executeCommand("cdd.createConfiguration");
+
+      const call = await waitFor("the error message", () => messages.calls[0]);
+      assert.equal(call.level, "error");
+      assert.match(call.message, /the file does not exist\..*\(X2002\)$/);
+      assert.deepEqual(call.actions, ["Select Binary", "Open Settings", "Learn More"]);
+    } finally {
+      messages.restore();
+      await setBinaryPath(fakeCddPath);
+    }
   });
 });

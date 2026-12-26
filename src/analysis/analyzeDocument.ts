@@ -1,7 +1,9 @@
+import { logTextOf } from "@app/problems/problemText";
+import { unexpectedFailure } from "@app/problems/runProblems";
 import type { AnalysisDependencies, AnalysisResult, AnalysisTarget } from "./analysisDependencies";
 import { analyzeWithConfig } from "./analyzeWithConfig";
 import { recordOfConfigProblem } from "./configProblemRecord";
-import { recordOfState, type DocumentRecord } from "./documentRecord";
+import { recordOfProblem, type DocumentRecord } from "./documentRecord";
 
 export async function analyzeDocument(
   target: AnalysisTarget,
@@ -11,8 +13,9 @@ export async function analyzeDocument(
     const record = await runPipeline(target, dependencies);
     return record === undefined ? { kind: "aborted" } : { kind: "record", record };
   } catch (error) {
-    dependencies.log.error(`The analysis of ${target.documentPath} failed: ${String(error)}`);
-    return { kind: "record", record: recordOfState("error") };
+    const problem = unexpectedFailure.of(target.documentPath, String(error));
+    dependencies.log.error(logTextOf(problem));
+    return { kind: "record", record: recordOfProblem(problem) };
   }
 }
 

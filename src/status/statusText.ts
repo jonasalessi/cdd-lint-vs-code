@@ -1,6 +1,7 @@
 import type { DocumentRecord, RecordState } from "@app/analysis/documentRecord";
 import { minimumVersionText } from "@app/binary/supportedRange";
 import { measuredStatusOf } from "./measuredStatus";
+import { failedStatusOf, withNextStep } from "./problemStatus";
 import { information, warning, type StatusText } from "./statusValues";
 
 export type StatusInput = {
@@ -21,14 +22,9 @@ const statusOfState: Record<RecordState, (record: DocumentRecord) => StatusText>
     warning(`CDD: cdd ${record.detail} is not supported`, "cdd.installBinary"),
   "output-file-configured": () =>
     warning("CDD: reporter.outputFile is not supported in the editor"),
-  "unsupported-path": () => information("CDD: file not supported"),
+  "unsupported-path": () => warning("CDD: path with a comma is not supported"),
   warning: (record) => warning(`CDD: ${record.detail ?? "analysis warning"}`),
-  error: () => ({
-    text: "CDD: analysis failed",
-    severity: "error",
-    busy: false,
-    commandId: "cdd.showOutput",
-  }),
+  error: failedStatusOf,
 };
 
 // An installed binary does not replace the one in cdd.binaryPath.
@@ -48,5 +44,5 @@ export function statusText(input: StatusInput): StatusText {
   if (input.record === undefined) {
     return information(input.isDirty ? "CDD: save the file to analyze" : "CDD: not analyzed");
   }
-  return statusOfState[input.record.state](input.record);
+  return withNextStep(statusOfState[input.record.state](input.record), input.record);
 }

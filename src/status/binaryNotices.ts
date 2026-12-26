@@ -1,23 +1,36 @@
 import type { BinaryFailureClass } from "@app/binary/binaryFailureClass";
 import type { OutdatedBinary } from "@app/binary/binaryResolution";
-import { minimumVersionText, supportedRangeText } from "@app/binary/supportedRange";
 import type { UnsupportedBinary } from "@app/binary/validateBinary";
 import { installAction, selectBinaryAction } from "@app/install/installMessages";
-import type { CommandCall, Notice } from "./notice";
+import {
+  binaryNotFound,
+  binaryNotSupported,
+  binaryNotValid,
+  binaryOutdated,
+} from "@app/problems/binaryProblems";
+import type { Notice, NoticeActions } from "./notice";
 
 export const openSettingsAction = "Open Settings";
 
-const selectBinaryCall: CommandCall = { commandId: "cdd.selectBinary", commandArguments: [] };
-const installCall: CommandCall = { commandId: "cdd.installBinary", commandArguments: [] };
-const openSettingsCall: CommandCall = {
-  commandId: "workbench.action.openSettings",
-  commandArguments: ["cdd.binaryPath"],
+const selectChoice: NoticeActions = {
+  [selectBinaryAction]: (ui) => ui.runCommand("cdd.selectBinary"),
+};
+const installChoice: NoticeActions = {
+  [installAction]: (ui) => ui.runCommand("cdd.installBinary"),
+};
+const configuredChoices: NoticeActions = {
+  ...selectChoice,
+  [openSettingsAction]: (ui) => ui.runCommand("workbench.action.openSettings", "cdd.binaryPath"),
 };
 
-const configuredChoices: Notice["commandOfAction"] = {
-  [selectBinaryAction]: selectBinaryCall,
-  [openSettingsAction]: openSettingsCall,
-};
+export function noBinaryNotice(): Notice {
+  return {
+    key: "no-binary",
+    level: "warning",
+    problem: binaryNotFound.of(),
+    actions: discoveredChoices(true),
+  };
+}
 
 export function invalidBinaryNotice(
   failureClass: BinaryFailureClass,
@@ -26,8 +39,8 @@ export function invalidBinaryNotice(
   return {
     key: `invalid-binary:${settingValue}`,
     level: "error",
-    message: `The configured CDD binary is not valid: ${failureClass}.`,
-    commandOfAction: configuredChoices,
+    problem: binaryNotValid.of(settingValue, failureClass),
+    actions: configuredChoices,
   };
 }
 
@@ -37,10 +50,8 @@ export function outdatedBinaryNotice(binary: OutdatedBinary, canInstall: boolean
   return {
     key: `outdated-binary:${binaryPath}:${versionToken}`,
     level: "warning",
-    message:
-      `Please update cdd to see your ICP scores. CDD Lint no longer supports versions earlier ` +
-      `than ${minimumVersionText}, and you have ${versionToken} at ${binaryPath}.`,
-    commandOfAction: isConfigured ? configuredChoices : discoveredChoices(canInstall),
+    problem: binaryOutdated.of(binaryPath, versionToken),
+    actions: isConfigured ? configuredChoices : discoveredChoices(canInstall),
   };
 }
 
@@ -49,13 +60,12 @@ export function unsupportedBinaryNotice(binary: UnsupportedBinary, canInstall: b
   return {
     key: `unsupported-binary:${binaryPath}:${versionToken}`,
     level: "error",
-    message: `CDD ${versionToken} at ${binaryPath} is not supported. This extension needs cdd ${supportedRangeText}.`,
-    commandOfAction: discoveredChoices(canInstall),
+    problem: binaryNotSupported.of(binaryPath, versionToken),
+    actions: discoveredChoices(canInstall),
   };
 }
 
 // Without a prebuilt binary for the platform, there is nothing to install.
-function discoveredChoices(canInstall: boolean): Notice["commandOfAction"] {
-  const selectChoice = { [selectBinaryAction]: selectBinaryCall };
-  return canInstall ? { [installAction]: installCall, ...selectChoice } : selectChoice;
+function discoveredChoices(canInstall: boolean): NoticeActions {
+  return canInstall ? { ...installChoice, ...selectChoice } : selectChoice;
 }

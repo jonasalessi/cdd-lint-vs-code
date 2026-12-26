@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { ResolvedBinary } from "@app/binary/binaryResolution";
+import { runTooLong } from "@app/problems/runProblems";
 import type { AnalysisDependencies } from "./analysisDependencies";
 import { recordOfState } from "./documentRecord";
 import { runAndClassify } from "./runAndClassify";
@@ -111,37 +112,33 @@ describe("runAndClassify with a release newer than the tested range", () => {
   ])("gives error and does not blame the version when %s", async (_case, error) => {
     const result = { stdout: JSON.stringify({ error }), exitCode: 1 };
 
-    expect(await recordOf(discovered, result)).toEqual(recordOfState("error"));
+    expect((await recordOf(discovered, result))?.state).toBe("error");
     expect(events).toEqual([]);
   });
 
   it("gives error for a run that was stopped at the time limit", async () => {
-    const stopped = { exitCode: null, wasKilled: true, stopReason: "too long" };
+    const stopped = { exitCode: null, wasKilled: true, stopReason: runTooLong.of(10) };
 
-    expect(await recordOf(discovered, stopped)).toEqual(recordOfState("error"));
+    expect((await recordOf(discovered, stopped))?.state).toBe("error");
     expect(events).toEqual([]);
   });
 
   it("gives error for a run that cannot start", async () => {
     const startError = Object.assign(new Error("spawn EACCES"), { code: "EACCES" });
 
-    expect(await recordOf(discovered, { exitCode: null, startError })).toEqual(
-      recordOfState("error"),
-    );
+    expect((await recordOf(discovered, { exitCode: null, startError }))?.state).toBe("error");
     expect(events).toEqual([["clearCache", "run-start-failed"]]);
   });
 
   it("gives error and the configuration notice for a configuration error", async () => {
     const result = { stdout: '{"error":{"code":"E1002","message":"a.yaml"}}', exitCode: 1 };
 
-    expect(await recordOf(discovered, result)).toEqual(recordOfState("error"));
+    expect((await recordOf(discovered, result))?.state).toBe("error");
     expect(events).toEqual([["configNotValid"]]);
   });
 
   it("gives error for a report that a tested release wrote wrong", async () => {
-    expect(await recordOf(tested, { stdout: reportWithRenamedField })).toEqual(
-      recordOfState("error"),
-    );
+    expect((await recordOf(tested, { stdout: reportWithRenamedField }))?.state).toBe("error");
     expect(events).toEqual([]);
   });
 });

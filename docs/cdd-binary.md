@@ -20,10 +20,10 @@ If no location has a valid binary, the extension uses the first binary with a ve
 
 A newer release can change its report. When the extension cannot read the report, it shows no scores:
 
-- For a binary that the extension found, the status is `CDD: cdd v0.8.0 is not supported`, and an error names the version and the path, with the actions `Install` and `Select Binary`. If you install the managed binary, the extension uses it.
+- For a binary that the extension found, the status is `CDD: cdd v0.8.0 is not supported`, and an error names the version and the path, with the actions `Install`, `Select Binary` and `Learn More`. If you install the managed binary, the extension uses it.
 - For a binary from `cdd.binaryPath`, the status is `CDD: configured binary not valid`.
 
-A failure that has another cause does not count as a report that the extension cannot read. For example, when `cdd.config.yaml` was deleted during the run or `cdd` has no permission to read the file, the status is `CDD: analysis failed`. `cdd` names the cause with a code of the [error reference](https://github.com/jonasalessi/cdd-lint/blob/main/docs/errors.md), and the `CDD` Output Channel logs the code, the next step and a link.
+A failure that has another cause does not count as a report that the extension cannot read. For example, when `cdd.config.yaml` was deleted during the run or `cdd` has no permission to read the file, the status shows the title, the next step and the code that `cdd` gives, such as `E2001` of its [error reference](https://github.com/jonasalessi/cdd-lint/blob/main/docs/errors.md). The `CDD` Output Channel logs the complete error.
 
 The extension cannot detect a newer release that keeps the form of the report but changes the meaning of a value. This is why a binary in the tested range wins when there is one.
 
@@ -31,10 +31,10 @@ The extension cannot detect a newer release that keeps the form of the report bu
 
 The extension never uses such a release, because it does not write the error document that tells why a run failed. If the extension finds no other binary, or if the binary is in `cdd.binaryPath`, it shows no scores and asks you to update:
 
-> Please update cdd to see your ICP scores. CDD Lint no longer supports versions earlier than v0.7.0, and you have v0.6.0 at /usr/local/bin/cdd.
+> CDD Lint no longer supports versions earlier than v0.7.0, and you have v0.6.0 at /usr/local/bin/cdd. Please update cdd to see your ICP scores. (X2003)
 
-- For a binary that the extension found, the actions are `Install` and `Select Binary`. If you install the managed binary, the extension uses it.
-- For a binary from `cdd.binaryPath`, the actions are `Select Binary` and `Open Settings`.
+- For a binary that the extension found, the actions are `Install`, `Select Binary` and `Learn More`. If you install the managed binary, the extension uses it.
+- For a binary from `cdd.binaryPath`, the actions are `Select Binary`, `Open Settings` and `Learn More`.
 
 The status is `CDD: update cdd v0.6.0 to v0.7.0 or later`. The extension shows the message one time for each binary in a window session. After you update a binary outside the extension, for example with `brew upgrade cdd`, run `CDD: Analyze Current File` to see the scores.
 
@@ -42,7 +42,7 @@ The status is `CDD: update cdd v0.6.0 to v0.7.0 or later`. The extension shows t
 
 The extension never downloads or installs a binary without your approval. The first installation starts only after one of these actions:
 
-- You select `Install` in the notification `CDD binary not found. Install CDD v0.7.1 from github.com?`. The extension shows this notification a maximum of one time in each window session. If you select `Don't Ask Again`, the extension does not show it again.
+- You select `Install` in the notification `CDD binary not found. Install CDD v0.7.1 from github.com? (X2001)`. The extension shows this notification a maximum of one time in each window session. If you select `Don't Ask Again`, the extension does not show it again.
 - You run `CDD: Install Managed Binary` and select `Install` in the dialog.
 
 The installation is safe by design:
@@ -54,6 +54,8 @@ The installation is safe by design:
 - For an update, the SHA-256 comes from the file `cdd_<version>_checksums.txt` of the same cdd-lint GitHub release. This check proves that the download is complete and was not changed on the way (integrity). It does not prove who published the release (authenticity): a person who can publish a cdd-lint release can also publish its checksums file.
 
 With Remote SSH, WSL or a dev container, the extension runs on the remote host. It finds, installs or updates the binary on that host.
+
+If the installation fails, the notification shows the reason, the next step and a code of the [error reference](errors.md), with the actions `Retry`, `Select Binary` and `Learn More`.
 
 ## Updates of the managed binary
 

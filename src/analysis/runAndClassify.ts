@@ -2,6 +2,7 @@ import type { AnalysisDependencies, ResolvedRun } from "./analysisDependencies";
 import { classifyRun } from "./classifyRun";
 import { recordOfState, type DocumentRecord } from "./documentRecord";
 import { hasNoComma } from "./hasNoComma";
+import { problemOfRun } from "./problemOfRun";
 import { relativePosixPath } from "./relativePosixPath";
 import { recordOfRun } from "./recordOfRun";
 import { reportRun } from "./reportRun";
@@ -29,7 +30,8 @@ async function checkAndReport(
     return undefined;
   }
   const outcome = classifyRun(run.result, request.relativePath);
-  const classifiedRun = { request, result: run.result, outcome };
+  const finishedRun = { request, result: run.result, outcome };
+  const classifiedRun = { ...finishedRun, problem: problemOfRun(finishedRun) };
   reportRun(classifiedRun, resolved, dependencies);
   return recordOfRun(classifiedRun, resolved.binary, dependencies);
 }

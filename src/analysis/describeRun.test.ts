@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { reportTooLarge } from "@app/problems/runProblems";
+import { problemOfRun } from "./problemOfRun";
 import type { RunOutcome } from "./runOutcome";
-import { describeRun, describeRunFailure, type ClassifiedRun } from "./describeRun";
+import { describeRun, describeRunProblem, type ClassifiedRun } from "./describeRun";
 import type { RunResult } from "./runCddCheck";
 
 const request = {
@@ -21,7 +23,8 @@ function classifiedRun(outcome: RunOutcome, result: Partial<RunResult> = {}): Cl
     stopReason: undefined,
     ...result,
   };
-  return { request, result: completeResult, outcome };
+  const finishedRun = { request, result: completeResult, outcome };
+  return { ...finishedRun, problem: problemOfRun(finishedRun) };
 }
 
 describe("describeRun", () => {
@@ -41,41 +44,42 @@ describe("describeRun", () => {
   });
 });
 
-describe("describeRunFailure", () => {
-  it.each<RunOutcome>([{ kind: "failed" }, { kind: "config-error" }])(
-    "gives the stderr for the outcome %j",
-    (outcome) => {
-      const run = classifiedRun(outcome, { stderr: "cdd: config: bad.yaml: yaml: line 2\n" });
+describe("describeRunProblem", () => {
+  it("gives the problem with its code, hint and reference, and the stderr", () => {
+    const run = classifiedRun({ kind: "failed" }, { stderr: "panic: unexpected\n", exitCode: 2 });
 
-      expect(describeRunFailure(run)).toBe(
-        "stderr of the run: cdd: config: bad.yaml: yaml: line 2",
-      );
-    },
-  );
-
-  it("gives the start error of a run that did not start", () => {
-    const startError = Object.assign(new Error("spawn /opt/bin/cdd ENOENT"), { code: "ENOENT" });
-
-    const failure = describeRunFailure(classifiedRun({ kind: "failed" }, { startError }));
-
-    expect(failure).toBe("stderr of the run: spawn /opt/bin/cdd ENOENT");
+    expect(describeRunProblem(run)).toBe(
+      "[X3004] cdd gave no readable result: cdd ended with the exit code 2, and with no report " +
+        "and no error document.\n\n" +
+        "  Hint: Read the output of cdd in the CDD Output Channel. If cdd crashed, report it to cdd-lint.\n" +
+        "  Reference: https://github.com/jonasalessi/cdd-lint-vs-code/blob/main/docs/errors.md#x3004\n" +
+        "stderr of the run: panic: unexpected",
+    );
   });
 
-  it("says why the extension stopped a run", () => {
-    const stopReason = "The report is larger than 64 MiB.";
+  it("does not repeat an error that cdd wrote on stderr with its code", () => {
+    const stdout = JSON.stringify({ error: { code: "E1002", message: "a.yaml: line 2" } });
+    const stderr = "cdd: [E1002] Configuration file is invalid: a.yaml: line 2\n";
 
-    const failure = describeRunFailure(classifiedRun({ kind: "failed" }, { stopReason }));
+    const text = describeRunProblem(classifiedRun({ kind: "config-error" }, { stdout, stderr }));
 
-    expect(failure).toBe("The report is larger than 64 MiB.\nstderr of the run: ");
+    expect(text).toBe(`stderr of the run: ${stderr.trimEnd()}`);
+  });
+
+  it("has no stderr line for a run that wrote nothing on stderr", () => {
+    const run = classifiedRun({ kind: "failed" }, { stopReason: reportTooLarge.of(64) });
+
+    expect(describeRunProblem(run)).toContain("The report is larger than 64 MiB.");
+    expect(describeRunProblem(run)).not.toContain("stderr");
   });
 
   it.each<RunOutcome>([
     { kind: "measured", units: [], blocked: false },
     { kind: "not-applicable" },
-    { kind: "not-measured", reason: "partial" },
+    { kind: "not-measured", reason: "file-warnings", warnings: ["syntax error at 3:14"] },
   ])("gives nothing for the outcome %j", (outcome) => {
     const run = classifiedRun(outcome, { stderr: "warning: something\n" });
 
-    expect(describeRunFailure(run)).toBeUndefined();
+    expect(describeRunProblem(run)).toBeUndefined();
   });
 });
