@@ -34,7 +34,7 @@ type FlowOptions = {
 };
 
 const checksumFailure =
-  "CDD v0.7.1 was not installed. The SHA-256 of cdd_test.tar.gz is not equal to the expected value. Retry. If it happens again, a proxy or another program changes the download. (X4002)";
+  "CDD v0.8.0 was not installed. The SHA-256 of cdd_test.tar.gz is not equal to the expected value. Retry. If it happens again, a proxy or another program changes the download. (X4002)";
 
 function createUiFake(script: UiScript, calls: UiCall[]): InstallUi {
   const failureAnswers = [...(script.failureAnswers ?? [])];
@@ -107,17 +107,17 @@ describe("the installation flow", () => {
     });
 
     it("starts no download when a valid managed binary exists", async () => {
-      await writeStorageFile(storageDir, "bin/v0.7.1/cdd", "existing managed binary");
+      await writeStorageFile(storageDir, "bin/v0.8.0/cdd", "existing managed binary");
       const before = await storageContentOf(storageDir);
       const execFileFake = createExecFileFake();
-      execFileFake.respond(join(storageDir, "bin", "v0.7.1", "cdd"), validResponse);
+      execFileFake.respond(join(storageDir, "bin", "v0.8.0", "cdd"), validResponse);
 
       await runInstallCommand(
         flowFor(serveTarGz(goodTarEntries), { execFile: execFileFake.execFile }),
       );
 
       expect(uiCalls).toEqual([
-        { function: "showInformation", message: "CDD v0.7.1 is already installed." },
+        { function: "showInformation", message: "CDD v0.8.0 is already installed." },
       ]);
       expect(requestedUrls).toEqual([]);
       expect(installedEvents).toBe(0);
@@ -130,7 +130,7 @@ describe("the installation flow", () => {
       expect(uiCalls).toEqual([
         {
           function: "askInModalDialog",
-          message: "Download and install CDD v0.7.1 from github.com?",
+          message: "Download and install CDD v0.8.0 from github.com?",
           actions: ["Install"],
         },
       ]);
@@ -144,10 +144,10 @@ describe("the installation flow", () => {
       await runInstallCommand(flowFor(serveTarGz(goodTarEntries), { script }));
 
       expect(calledFunctions()).toEqual(["askInModalDialog", "runWithProgress", "showInformation"]);
-      expect(uiCalls.at(-1)?.message).toBe("CDD v0.7.1 is installed.");
+      expect(uiCalls.at(-1)?.message).toBe("CDD v0.8.0 is installed.");
       expect(installedEvents).toBe(1);
       expect(await storageContentOf(storageDir)).toMatchObject({
-        "bin/v0.7.1/cdd": binaryContent,
+        "bin/v0.8.0/cdd": binaryContent,
       });
     });
   });
@@ -157,8 +157,8 @@ describe("the installation flow", () => {
       await startInstallation(flowFor(serveTarGz(goodTarEntries)));
 
       expect(uiCalls).toEqual([
-        { function: "runWithProgress", message: "Installing CDD v0.7.1" },
-        { function: "showInformation", message: "CDD v0.7.1 is installed." },
+        { function: "runWithProgress", message: "Installing CDD v0.8.0" },
+        { function: "showInformation", message: "CDD v0.8.0 is installed." },
       ]);
       expect(installedEvents).toBe(1);
       expect(requestedUrls).toHaveLength(2);
@@ -168,7 +168,7 @@ describe("the installation flow", () => {
       await startInstallation(flowFor(withWrongChecksum(serveTarGz(goodTarEntries))));
 
       expect(uiCalls).toEqual([
-        { function: "runWithProgress", message: "Installing CDD v0.7.1" },
+        { function: "runWithProgress", message: "Installing CDD v0.8.0" },
         {
           function: "askAfterFailure",
           message: checksumFailure,

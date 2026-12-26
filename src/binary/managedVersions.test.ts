@@ -44,7 +44,7 @@ describe("managedVersions", () => {
   describe("managedBinaryCandidates", () => {
     it("gives the path of the pinned version when bin/ has no version folder", async () => {
       expect(await managedBinaryCandidates({ storageDir, platform: "linux" })).toEqual([
-        pathOf("v0.7.1"),
+        pathOf("v0.8.0"),
       ]);
     });
 

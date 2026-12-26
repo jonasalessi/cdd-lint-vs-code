@@ -43,7 +43,7 @@ describe.skipIf(!isNetworkTestEnabled)("installManagedBinary with the pinned rel
       expect(await readdir(storageDir)).toEqual(["bin"]);
       expect(await validateBinary(managedBinaryPath(dependencies), execFile)).toMatchObject({
         isValid: true,
-        versionToken: "v0.7.1",
+        versionToken: "v0.8.0",
       });
     },
     networkTimeLimitMs,

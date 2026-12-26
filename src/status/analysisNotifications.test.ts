@@ -122,7 +122,7 @@ describe("the analysis notifications", () => {
   });
 
   describe("unsupported-binary", () => {
-    const binary = { binaryPath: "/opt/bin/cdd", versionToken: "v0.8.0" };
+    const binary = { binaryPath: "/opt/bin/cdd", versionToken: "v0.9.0" };
 
     it("names the version, the path and the supported range, with two actions", () => {
       notify.unsupportedBinary(binary);
@@ -131,7 +131,7 @@ describe("the analysis notifications", () => {
         {
           level: "error",
           message:
-            "CDD v0.8.0 at /opt/bin/cdd is not supported. This extension needs cdd v0.7.0 or later and earlier than v0.8.0. Install the managed binary, select another binary, or update the extension. (X2004)",
+            "CDD v0.9.0 at /opt/bin/cdd is not supported. This extension needs cdd v0.7.0 or later and earlier than v0.9.0. Install the managed binary, select another binary, or update the extension. (X2004)",
           actions: ["Install", "Select Binary", "Learn More"],
         },
       ]);
@@ -152,7 +152,7 @@ describe("the analysis notifications", () => {
     it("shows one error for each binary and version", () => {
       notify.unsupportedBinary(binary);
       notify.unsupportedBinary(binary);
-      notify.unsupportedBinary({ ...binary, versionToken: "v0.9.0" });
+      notify.unsupportedBinary({ ...binary, versionToken: "v0.10.0" });
 
       expect(shownMessages).toHaveLength(2);
     });

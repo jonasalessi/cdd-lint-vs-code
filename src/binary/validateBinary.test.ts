@@ -87,7 +87,7 @@ describe("validateBinary", () => {
 
     it.each([
       ["earlier than v0.7.0", "v0.6.0", false],
-      ["v0.8.0 or later", "v0.8.0", true],
+      ["v0.9.0 or later", "v0.9.0", true],
     ])("gives unsupported-version when the release is %s", async (_case, versionToken, isNewer) => {
       expect(await validateWith({ stdout: `cdd ${versionToken}\n` })).toEqual({
         isValid: false,

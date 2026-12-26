@@ -27,12 +27,12 @@ const reportWithRenamedField = JSON.stringify({ blocked: false, partial: false, 
 const discovered: ResolvedBinary = {
   kind: "resolved",
   binaryPath,
-  untested: { versionToken: "v0.8.0", isConfigured: false },
+  untested: { versionToken: "v0.9.0", isConfigured: false },
 };
 const configured: ResolvedBinary = {
   kind: "resolved",
   binaryPath,
-  untested: { versionToken: "v0.8.0", isConfigured: true },
+  untested: { versionToken: "v0.9.0", isConfigured: true },
 };
 const tested: ResolvedBinary = { kind: "resolved", binaryPath };
 
@@ -80,11 +80,11 @@ describe("runAndClassify with a release newer than the tested range", () => {
   it("gives unsupported-binary for a report with a renamed field", async () => {
     expect(await recordOf(discovered, { stdout: reportWithRenamedField })).toEqual({
       ...recordOfState("unsupported-binary"),
-      detail: "v0.8.0",
+      detail: "v0.9.0",
     });
     expect(events).toEqual([
       ["clearCache", "report-not-readable"],
-      ["unsupportedBinary", { kind: "unsupported-binary", binaryPath, versionToken: "v0.8.0" }],
+      ["unsupportedBinary", { kind: "unsupported-binary", binaryPath, versionToken: "v0.9.0" }],
     ]);
   });
 

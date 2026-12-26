@@ -13,6 +13,8 @@
 - For an error that `cdd` explains, the extension shows the code, the title, the hint and the link of `cdd`.
 - `CDD: Create Configuration` tells why the `cdd` binary cannot be used, such as a version that is too old. Before, each cause had the same message.
 - A file in a folder with a comma in its name has the status `CDD: path with a comma is not supported`. Before, the status was `CDD: file not supported`.
+- The extension supports cdd-lint `v0.8.0`. It is tested with the versions from `v0.7.0` and earlier than `v0.9.0`.
+- The managed binary is cdd-lint `v0.8.0`.
 - The `tar` library, which extracts the archive of the managed binary, is version 8.1.12.
 
 ## 0.6.0 (2026-12-26)
