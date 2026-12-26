@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Wrong score or a problem with cdd.config.yaml
+    url: https://github.com/jonasalessi/cdd-lint/issues/new/choose
+    about: The cdd binary calculates the scores. Report it in the cdd-lint repository.
+  - name: Security vulnerability
+    url: https://github.com/jonasalessi/cdd-lint-vs-code/security/advisories/new
+    about: Report it in private. Do not open a public issue.
