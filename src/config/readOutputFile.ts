@@ -1,6 +1,8 @@
+import { isScalar } from "yaml";
 import { parseConfigDocuments } from "./parseConfigDocuments";
 import { refusedReporterKey } from "./refusedReporterKey";
-import { reporterSectionOf, type ReporterSection } from "./reporterSectionOf";
+import { reporterSectionOf } from "./reporterSectionOf";
+import type { Settings } from "./settingsOf";
 
 export type OutputFileSetting =
   { kind: "not-set" } | { kind: "set" } | { kind: "unparsable"; reason: string };
@@ -14,7 +16,7 @@ export function readOutputFile(configText: string): OutputFileSetting {
   }
 }
 
-function settingOf(reporters: ReporterSection[]): OutputFileSetting {
+function settingOf(reporters: Settings[]): OutputFileSetting {
   if (reporters.some(setsOutputFile)) {
     return { kind: "set" };
   }
@@ -24,7 +26,8 @@ function settingOf(reporters: ReporterSection[]): OutputFileSetting {
     : { kind: "unparsable", reason: `cdd does not accept ${refusedKey}` };
 }
 
-function setsOutputFile(reporter: ReporterSection): boolean {
-  const outputFile = reporter.get("outputFile");
+function setsOutputFile(reporter: Settings): boolean {
+  const node = reporter.get("outputFile");
+  const outputFile = isScalar(node) ? node.value : node;
   return outputFile !== undefined && outputFile !== null;
 }

@@ -1,11 +1,11 @@
-import type { ReporterSection } from "./reporterSectionOf";
+import type { Settings } from "./settingsOf";
 
 // cdd accepts no other key in reporter. Another key here can be an outputFile that this parser
 // read differently from cdd.
 const reporterKeys: unknown[] = ["format", "outputFile"];
 
 // The text that names the first key that cdd does not accept, if there is one.
-export function refusedReporterKey(reporters: ReporterSection[]): string | undefined {
+export function refusedReporterKey(reporters: Settings[]): string | undefined {
   return reporters
     .flatMap((reporter) => [...reporter.keys()])
     .filter((key) => !reporterKeys.includes(key))
