@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0 (not released)
+
+### Added
+
+- The extension is also on [Open VSX](https://open-vsx.org/extension/jonasalessi/cdd-lint-vscode), for editors that do not use the Visual Studio Marketplace, such as VSCodium.
+
 ## 0.7.1 (2026-12-27)
 
 ### Fixed

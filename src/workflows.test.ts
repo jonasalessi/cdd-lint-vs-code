@@ -41,6 +41,7 @@ const writePermissions: Record<string, Record<string, Job["permissions"]>> = {
   "release.yml": {
     release: { contents: "write" },
     "publish-marketplace": { contents: "read", "id-token": "write" },
+    "publish-open-vsx": { contents: "read", "id-token": "write" },
   },
 };
 
@@ -84,9 +85,9 @@ describe("release.yml", () => {
   const workflow = readWorkflow("release.yml");
   const script = scriptOf(workflow, "release");
 
-  it("runs only publish-marketplace in the release environment", () => {
+  it("runs only the publish jobs in the release environment", () => {
     const jobNames = jobNamesWhere(workflow, (job) => job.environment === "release");
-    expect(jobNames).toEqual(["publish-marketplace"]);
+    expect(jobNames).toEqual(["publish-marketplace", "publish-open-vsx"]);
   });
 
   it("stops when the tag is not equal to the package version", () => {
@@ -103,16 +104,19 @@ describe("release.yml", () => {
   });
 });
 
-describe("the job publish-marketplace of release.yml", () => {
+describe.each([
+  ["publish-marketplace", 'npx vsce publish --oidc --packagePath "$VSIX"'],
+  ["publish-open-vsx", 'npx ovsx publish --trusted-publishing --packagePath "$VSIX"'],
+])("the job %s of release.yml", (jobName, publishCommand) => {
   const workflow = readWorkflow("release.yml");
-  const job = workflow.jobs["publish-marketplace"];
+  const job = workflow.jobs[jobName];
   const steps = job?.steps ?? [];
 
   it("publishes with OIDC the VSIX of the job release, and runs no install script", () => {
     expect(job?.env).toEqual({ VSIX: "${{ needs.release.outputs.vsix }}" });
     expect(steps.flatMap((step) => step.run ?? [])).toEqual([
       "npm ci --ignore-scripts",
-      'npx vsce publish --oidc --packagePath "$VSIX"',
+      publishCommand,
     ]);
   });
 
