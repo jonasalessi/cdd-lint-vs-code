@@ -10,8 +10,6 @@ When a change alters what a user sees or does (a command, keybinding, setting, s
 - `e2e/`, `.vscode-test.mjs` or `esbuild.mjs`
 - in `package.json`: the `dependencies`, or a field that VS Code reads, such as `contributes`, `activationEvents`, `capabilities` or `engines`
 
-Tell the user before the windows open.
-
 For any other change, such as workflows, docs or development dependencies, run `npm run lint`, `npm run build`, `npm run test` and `npm run package`. CI runs the rest on the pull request.
 
 ## Definition of done
