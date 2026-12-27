@@ -1,4 +1,5 @@
 import { parseAllDocuments, type Document } from "yaml";
+import { refuseManyAliases } from "./refuseManyAliases";
 
 // cdd reads the file with a Go YAML parser, which also ends a line at CR, NEL, LS and PS.
 const otherLineBreaks = /\r\n?|[\u0085\u2028\u2029]/g;
@@ -15,5 +16,6 @@ function valueOf(document: Document): unknown {
   if (error !== undefined) {
     throw error;
   }
+  refuseManyAliases(document);
   return document.toJS();
 }

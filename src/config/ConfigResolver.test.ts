@@ -1,13 +1,22 @@
 import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { parseAllDocuments } from "yaml";
 import { ConfigResolver } from "./ConfigResolver";
 import { configFileName } from "./findConfig";
+import { maxConfigBytes } from "./readConfigFile";
+
+vi.mock("yaml", { spy: true });
 
 const noOutputFile = "reporter:\n  outputFile: null\n";
 const withOutputFile = "reporter:\n  outputFile: report.json\n";
 const invalidYaml = "reporter:\n  outputFile: [report.json\n";
+
+// A comment fills the file to the size, so the text before it keeps its meaning.
+function textOfSize(configText: string, size: number): string {
+  return `${configText}#`.padEnd(size, "x");
+}
 
 describe("ConfigResolver", () => {
   let workspaceFolderPath: string;
@@ -99,6 +108,40 @@ describe("ConfigResolver", () => {
         expect(loggedErrors[0]).toContain(configPath);
       },
     );
+  });
+
+  describe("size limit", () => {
+    beforeEach(() => vi.mocked(parseAllDocuments).mockClear());
+
+    it.each([
+      ["just below", maxConfigBytes - 1],
+      ["at", maxConfigBytes],
+    ])("reads a file %s the limit", async (_case, size) => {
+      writeConfig(textOfSize(withOutputFile, size));
+
+      expect((await resolve("app", "src", "order.ts")).kind).toBe("output-file-configured");
+    });
+
+    it("gives unparsable with the limit for a larger file, and does not parse it", async () => {
+      writeConfig(textOfSize(withOutputFile, maxConfigBytes + 1));
+
+      expect(await resolve("app", "src", "order.ts")).toEqual({
+        kind: "unparsable",
+        configPath,
+        reason: expect.stringMatching(/^The file is larger than 64 KiB/) as string,
+      });
+      expect(parseAllDocuments).not.toHaveBeenCalled();
+      expect(loggedErrors).toEqual([expect.stringContaining("larger than 64 KiB")]);
+    });
+
+    it("reads the file again after it became smaller and the cache was cleared", async () => {
+      writeConfig(textOfSize(noOutputFile, maxConfigBytes + 1));
+      await resolve("app", "src", "order.ts");
+      writeConfig(noOutputFile);
+      resolver.clearCache();
+
+      expect((await resolve("app", "src", "order.ts")).kind).toBe("resolved");
+    });
   });
 
   describe("cache", () => {

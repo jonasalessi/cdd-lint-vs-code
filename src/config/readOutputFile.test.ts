@@ -71,4 +71,23 @@ describe("readOutputFile", () => {
   it("gives unparsable for a tab indentation, which the YAML syntax does not allow", () => {
     expect(readOutputFile("reporter:\n\toutputFile: null\n").kind).toBe("unparsable");
   });
+
+  describe("alias limit", () => {
+    // Each alias has its own anchor, because the parser limits the aliases of one anchor.
+    function textWithAliases(count: number): string {
+      const items = Array.from({ length: count }, (_, index) => `- &a${index} x\n- *a${index}\n`);
+      return `notes:\n${items.join("")}reporter:\n  outputFile: report.json\n`;
+    }
+
+    it("reads a document at the limit", () => {
+      expect(readOutputFile(textWithAliases(50))).toEqual({ kind: "set" });
+    });
+
+    it("gives unparsable with the limit for a document above it", () => {
+      expect(readOutputFile(textWithAliases(51))).toEqual({
+        kind: "unparsable",
+        reason: expect.stringMatching(/^The file has more than 50 aliases/) as string,
+      });
+    });
+  });
 });

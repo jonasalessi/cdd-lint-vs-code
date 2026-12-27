@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.1 (not released)
+
+### Fixed
+
+- A very large `cdd.config.yaml` no longer blocks VS Code. The extension does not read a file larger than 64 KiB, and the error `X1001` names the limit.
+- A small `cdd.config.yaml` with many nested YAML aliases no longer blocks VS Code. The extension refuses a document with more than 50 aliases, with the error `X1001`.
+
 ## 0.7.0 (2026-12-26)
 
 ### Added
