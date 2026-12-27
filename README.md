@@ -19,7 +19,7 @@ function settle(order: Order) { ... }
 
 ## Quick start
 
-1. Install **CDD Lint**: open the Extensions view (`Ctrl+Shift+X`, or `Cmd+Shift+X` on macOS) and search for `CDD Lint`.
+1. Install **CDD Lint**: open the Extensions view (`Ctrl+Shift+X`, or `Cmd+Shift+X` on macOS) and search for `CDD Lint`. Editors that use [Open VSX](https://open-vsx.org/extension/jonasalessi/cdd-lint-vscode), such as VSCodium, find it there.
 2. Open your project and trust the workspace.
 3. If the project has no `cdd.config.yaml`, open the command palette (`Ctrl+Shift+P`, or `Cmd+Shift+P` on macOS) and run `CDD: Create Configuration`. It asks for your languages, items and ICP limit.
 4. Open a `.go`, `.java`, `.kt`, `.ts`, `.tsx`, `.mts` or `.cts` file. The scores appear above each code unit.
