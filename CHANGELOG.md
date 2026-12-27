@@ -1,11 +1,15 @@
 # Changelog
 
-## 0.7.1 (not released)
+## 0.7.1 (2026-12-27)
 
 ### Fixed
 
-- A very large `cdd.config.yaml` no longer blocks VS Code. The extension does not read a file larger than 64 KiB, and the error `X1001` names the limit.
-- A small `cdd.config.yaml` with many nested YAML aliases no longer blocks VS Code. The extension refuses a document with more than 50 aliases, with the error `X1001`.
+- A very large `cdd.config.yaml` no longer blocks VS Code for many seconds. The extension does not read a file larger than 64 KiB, and the error `X1001` names the limit.
+- A small `cdd.config.yaml` with many nested YAML aliases, or with keys that are nested collections, no longer blocks VS Code for many seconds. The extension also refuses a document with more than 20 aliases, with the error `X1001`.
+
+### Security
+
+- The `tar` library, which reads the archive of the managed binary, is version 8.2.2. It fixes a low-severity problem on Windows, in a function that the extension does not use.
 
 ## 0.7.0 (2026-12-26)
 
