@@ -1,7 +1,7 @@
 import { isAlias, isMap, isScalar, type Document, type Pair } from "yaml";
 import { ConfigLimitError } from "./ConfigLimitError";
 import { mappingsOf } from "./mappingsOf";
-import { isMergeKey } from "./mergeSourcesOf";
+import { hasMergeTag, isMergeKey } from "./mergeSourcesOf";
 import { targetOf } from "./targetOf";
 
 // The keys of a mapping, with the node of each value. A key that is a collection stays a node.
@@ -32,6 +32,9 @@ function nameOf(key: unknown): unknown {
     throw new ConfigLimitError(
       `The extension does not read the alias *${key.source} as a key. Replace it with its value`,
     );
+  }
+  if (hasMergeTag(key)) {
+    return key.source;
   }
   return isScalar(key) ? key.value : key;
 }
