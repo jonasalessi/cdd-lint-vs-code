@@ -194,7 +194,7 @@ The extension-host tests open VS Code windows. Do not use the keyboard or the mo
 
 1. Create a branch from `main`.
 2. Make your change, with tests.
-3. Run `CDD_BIN="$(command -v cdd)" npm run verify`. It must exit with code `0`.
+3. Run `CDD_BIN="$(command -v cdd)" npm run verify`. It must exit with code `0`. For a change that does not touch the extension, the parts in [CLAUDE.md](CLAUDE.md#which-tests-to-run) are sufficient.
 4. Open a pull request that explains what the change does and why.
 5. Wait for the maintainer to start CI, which also checks the workflows with [actionlint](https://github.com/rhysd/actionlint). The runs of a pull request from a fork need an approval.
 
