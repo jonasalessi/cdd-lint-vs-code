@@ -38,6 +38,8 @@ describe("readOutputFile", () => {
     ["a merge in a merge", "reporter:\n  <<: {<<: {outputFile: victim.ts}}\n"],
     ["a merge of an alias", "x: &x {outputFile: victim.ts}\nreporter:\n  <<: *x\n"],
     ["a merge at the top level", "<<: {reporter: {outputFile: victim.ts}}\n"],
+    ["a reporter key with the merge tag", "!!merge reporter:\n  outputFile: victim.ts\n"],
+    ["a key with the merge tag", "reporter:\n  !!merge outputFile: victim.ts\n"],
     ["an alias as the reporter section", "x: &x {outputFile: victim.ts}\nreporter: *x\n"],
     ["an alias as the value", "x: &x victim.ts\nreporter:\n  outputFile: *x\n"],
     ["a byte order mark before it", "\uFEFFreporter:\n  outputFile: victim.ts\n"],
