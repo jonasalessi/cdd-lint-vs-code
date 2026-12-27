@@ -8,6 +8,7 @@ import { parse } from "yaml";
 
 type Job = {
   environment?: string;
+  env?: Record<string, string>;
   permissions?: Record<string, string>;
   steps: { run?: string }[];
 };
@@ -37,7 +38,10 @@ function hasWritePermission(job: Job): boolean {
 
 const writePermissions: Record<string, Record<string, Job["permissions"]>> = {
   "ci.yml": { coverage: { contents: "read", "id-token": "write" } },
-  "release.yml": { release: { contents: "write" } },
+  "release.yml": {
+    release: { contents: "write" },
+    "publish-marketplace": { contents: "read", "id-token": "write" },
+  },
 };
 
 function scriptOf(workflow: Workflow, jobName: string): string {
@@ -96,5 +100,29 @@ describe("release.yml", () => {
       'gh release upload "$GITHUB_REF_NAME" "$VSIX"',
       "--draft=false",
     ]);
+  });
+});
+
+describe("the job publish-marketplace of release.yml", () => {
+  const workflow = readWorkflow("release.yml");
+  const job = workflow.jobs["publish-marketplace"];
+  const steps = job?.steps ?? [];
+
+  it("publishes with OIDC the VSIX of the job release, and runs no install script", () => {
+    expect(job?.env).toEqual({ VSIX: "${{ needs.release.outputs.vsix }}" });
+    expect(steps.flatMap((step) => step.run ?? [])).toEqual([
+      "npm ci --ignore-scripts",
+      'npx vsce publish --oidc --packagePath "$VSIX"',
+    ]);
+  });
+
+  it("reads no secret", () => {
+    expect(JSON.stringify(workflow)).not.toMatch(/\bsecrets\b/);
+  });
+
+  it("fails on a wrong setup, and never skips the publication", () => {
+    const keys = [job ?? {}, ...steps].flatMap((part) => Object.keys(part));
+    expect(keys).not.toContain("if");
+    expect(keys).not.toContain("continue-on-error");
   });
 });

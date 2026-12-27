@@ -60,7 +60,7 @@
 | Network and install | `src/install/downloadAsset.ts` (`https:` to `github.com`, `*.githubusercontent.com`, 5 redirects, 60 s), `verifyChecksum.ts` against `pinnedAssets` in `src/binary/pinnedRelease.ts`, `extractBinary.ts`, `installManagedBinary.ts` (`staging-*` in global storage), consent in `installFlow.ts`; `scripts/fetch-cdd.mjs` in CI |
 | Resource bounds | `checkTimeLimitMs` 10 s `SIGKILL` in `runCddCheck.ts`, `versionTimeLimitMs` 5 s in `validateBinary.ts`, `execFile` output buffer, download time limit, 50 ms delay and one pipeline per document in `requestQueue.ts` |
 | Logs | `CDD` Output Channel, `src/logging/logger.ts` |
-| CI permissions | `release.yml` `contents: read`, only job `release` has `contents: write`, only job `publish-marketplace` runs in the `release` environment (`v*` tags, approval of the maintainer); `ci.yml` `contents: read`, only job `coverage` has `id-token: write` (Codecov upload with OIDC); actions pinned to a commit SHA (`src/workflows.test.ts`) |
+| CI permissions | `release.yml` `contents: read`, only job `release` has `contents: write`, only job `publish-marketplace` has `id-token: write` (Marketplace Trusted Publishing with OIDC, no stored secret) and runs in the `release` environment (`v*` tags, approval of the maintainer); `ci.yml` `contents: read`, only job `coverage` has `id-token: write` (Codecov upload with OIDC); actions pinned to a commit SHA (`src/workflows.test.ts`) |
 | Dependency directives | `package.json`: no `overrides`, no `git+`, `file:` or `github:` source |
 
 | Actor | Controls |
@@ -70,4 +70,4 @@
 | Release publisher and network | cdd-lint release assets on `github.com`, redirects to `*.githubusercontent.com`, archive content |
 | Contributor | PR code, tests, fixtures, `package.json` scripts, workflows, `scripts/` |
 | Dependency maintainer | npm packages (`tar`, `yaml`, `yauzl` in the bundle; the dev toolchain), GitHub Actions |
-| CI | `GITHUB_TOKEN`, `VSCE_PAT` secret, the `v*` tag that starts a release |
+| CI | `GITHUB_TOKEN`, the OIDC identity token of the jobs `coverage` and `publish-marketplace`, the `v*` tag that starts a release |
