@@ -101,7 +101,7 @@ The extension analyzes the saved content of a file. Typing does not start an ana
 - **Platforms.** A prebuilt binary exists only for macOS (x64, arm64), Linux (x64, arm64) and Windows (x64). On any other platform, install cdd-lint with `go install github.com/jonasalessi/cdd-lint/cmd/cdd@latest`, then run `CDD: Select Binary`.
 - **`reporter.outputFile`.** If `cdd.config.yaml` sets `reporter.outputFile`, the extension does not analyze the files of that configuration, because each run would overwrite your report file.
 - **Configuration search.** The extension does not find a `cdd.config.yaml` that is above the root of the workspace folder.
-- **Configuration size.** The extension does not analyze the files of a `cdd.config.yaml` that is larger than 64 KiB or has more than 50 YAML aliases.
+- **Configuration size.** The extension does not analyze the files of a `cdd.config.yaml` that is larger than 64 KiB or has more than 20 YAML aliases.
 - **Score color.** VS Code does not let an extension set the color of a CodeLens. A score over its limit starts with a warning icon and says by how much it is over, and the Problems panel shows the violation.
 - **Commas in paths.** The `cdd` binary splits its path arguments on commas. The extension cannot analyze a file with a comma in its name, or in the name of a folder between the `cdd.config.yaml` and the file.
 - **Virtual workspaces.** The extension does not support virtual workspaces.
