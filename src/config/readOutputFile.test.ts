@@ -35,6 +35,11 @@ describe("readOutputFile", () => {
     ["a PS in a comment", "reporter:\n  format: console # x\u2029  outputFile: victim.ts\n"],
     ["a merge key", "reporter:\n  format: console\n  <<: {outputFile: victim.ts}\n"],
     ["a merge of a list", "reporter:\n  <<: [{outputFile: victim.ts}]\n"],
+    ["a merge in a merge", "reporter:\n  <<: {<<: {outputFile: victim.ts}}\n"],
+    ["a merge of an alias", "x: &x {outputFile: victim.ts}\nreporter:\n  <<: *x\n"],
+    ["a merge at the top level", "<<: {reporter: {outputFile: victim.ts}}\n"],
+    ["an alias as the reporter section", "x: &x {outputFile: victim.ts}\nreporter: *x\n"],
+    ["an alias as the value", "x: &x victim.ts\nreporter:\n  outputFile: *x\n"],
     ["a byte order mark before it", "\uFEFFreporter:\n  outputFile: victim.ts\n"],
     ["a second document", "reporter:\n  format: console\n---\nreporter:\n  outputFile: a.ts\n"],
   ])("gives set for an outputFile behind %s", (_case, configText) => {
@@ -45,6 +50,11 @@ describe("readOutputFile", () => {
     ["a trailing document marker", "reporter:\n  format: console\n---\n"],
     ["a second document", "reporter:\n  format: console\n---\nnotes: none\n"],
     ["CRLF line ends", "reporter:\r\n  format: console\r\n"],
+    ["a null that wins over a merge", "reporter:\n  <<: {outputFile: a.ts}\n  outputFile: null\n"],
+    ["a null in the first merge", "reporter:\n  <<: [{outputFile: null}, {outputFile: a.ts}]\n"],
+    ["a null behind an alias", "x: &x null\nreporter:\n  outputFile: *x\n"],
+    ["an alias as a key in another section", "x: &x go\nunits:\n  *x : type\n"],
+    ["a mapping that merges itself", "reporter: &x\n  format: console\n  <<: *x\n"],
   ])("gives not-set for a file with %s", (_case, configText) => {
     expect(readOutputFile(configText)).toEqual({ kind: "not-set" });
   });
@@ -53,6 +63,9 @@ describe("readOutputFile", () => {
     ["a key that cdd does not know", "reporter:\n  colour: true\n"],
     ["a flow key that only cdd reads as outputFile", "reporter: {?!x outputFile: victim.ts}\n"],
     ["a quoted merge sign", 'reporter:\n  "<<": {outputFile: victim.ts}\n'],
+    ["a merge sign with the tag of a string", "reporter:\n  <<: {!!str <<: {format: json}}\n"],
+    ["a merge of a string", "reporter:\n  <<: victim.ts\n"],
+    ["an alias without an anchor", "reporter:\n  outputFile: *x\n"],
   ])("gives unparsable for a reporter section with %s", (_case, configText) => {
     expect(readOutputFile(configText).kind).toBe("unparsable");
   });
@@ -90,19 +103,53 @@ describe("readOutputFile", () => {
       });
     });
 
-    // Each level merges the level before it several times, so the work grows with a power of the
-    // levels. The parser refuses such a document when it has few aliases.
-    it.each([
-      ["above the limit", 3, 16],
-      ["at the limit", 2, 10],
-    ])("refuses nested merge keys %s", { timeout: 2_000 }, (_case, merges, levels) => {
+    // Each level merges the level before it several times, so the merges of the last level grow with
+    // a power of the levels.
+    function textWithNestedMerges(merges: number, levels: number): string {
       const chain = Array.from({ length: levels }, (_, index) => {
         const sources = Array.from({ length: merges }, () => `*a${index}`).join(", ");
         return `a${index + 1}: &a${index + 1} {<<: [${sources}]}\n`;
       });
+      return `a0: &a0 {outputFile: a.ts}\n${chain.join("")}reporter: *a${levels}\n`;
+    }
 
-      expect(readOutputFile(`a0: &a0 {k: 1}\n${chain.join("")}`).kind).toBe("unparsable");
+    it("refuses nested merge keys above the limit", { timeout: 2_000 }, () => {
+      expect(readOutputFile(textWithNestedMerges(3, 16)).kind).toBe("unparsable");
     });
+
+    it("reads nested merge keys at the limit", { timeout: 2_000 }, () => {
+      expect(readOutputFile(textWithNestedMerges(2, 9))).toEqual({ kind: "set" });
+    });
+  });
+
+  describe("an alias as a key", () => {
+    const reason = "The extension does not read the alias *x as a key. Replace it with its value";
+
+    // The parser does not report that such a key repeats another one. In a merge, cdd accepts both and
+    // uses the first value.
+    it.each([
+      ["in reporter", "x: &x outputFile\nreporter:\n  outputFile: a.ts\n  *x : null\n"],
+      ["in a merge", "x: &x outputFile\nreporter:\n  <<: {outputFile: a.ts, *x : null}\n"],
+      ["at the top level", "x: &x reporter\nreporter:\n  outputFile: a.ts\n*x : null\n"],
+    ])("gives unparsable with a fix for a key %s", (_case, configText) => {
+      expect(readOutputFile(configText)).toEqual({ kind: "unparsable", reason });
+    });
+  });
+
+  // It took several seconds when each merge copied all the keys of the large mapping.
+  it("reads deep merge keys of a large mapping in a short time", { timeout: 2_000 }, () => {
+    const keys = Array.from({ length: 3_000 }, (_, index) => `k${index}: 1`).join(", ");
+    const deepMerge = `${"{<<: ".repeat(700)}*a${"}".repeat(700)}`;
+    const aliasesOf = (name: string): string => Array.from({ length: 9 }, () => name).join(", ");
+    const lines = [
+      `a: &a {${keys}}`,
+      `b: &b ${deepMerge}`,
+      `c: &c {<<: [${aliasesOf("*b")}]}`,
+      `d: {<<: [${aliasesOf("*c")}]}`,
+      "reporter: {outputFile: report.json}",
+    ];
+
+    expect(readOutputFile(lines.join("\n"))).toEqual({ kind: "set" });
   });
 
   // It took more than 10 seconds when each key that is a collection became a string.

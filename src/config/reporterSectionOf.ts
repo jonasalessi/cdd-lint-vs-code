@@ -1,7 +1,7 @@
-export type ReporterSection = ReadonlyMap<unknown, unknown>;
+import type { Document } from "yaml";
+import { settingsOf, type Settings } from "./settingsOf";
 
 // The reporter section of a document, empty when the document has none.
-export function reporterSectionOf(config: unknown): ReporterSection {
-  const reporter: unknown = config instanceof Map ? config.get("reporter") : undefined;
-  return reporter instanceof Map ? reporter : new Map();
+export function reporterSectionOf(document: Document): Settings {
+  return settingsOf(document, settingsOf(document, document.contents).get("reporter"));
 }

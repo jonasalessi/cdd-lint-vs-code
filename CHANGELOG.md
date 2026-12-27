@@ -6,6 +6,14 @@
 
 - The extension is also on [Open VSX](https://open-vsx.org/extension/jonasalessi/cdd-lint-vscode), for editors that do not use the Visual Studio Marketplace, such as VSCodium.
 
+### Fixed
+
+- A `cdd.config.yaml` with many nested `<<` merge keys no longer blocks VS Code for many seconds. The extension now reads only the `reporter` section of the file.
+
+### Security
+
+- A crafted `cdd.config.yaml` can no longer hide `reporter.outputFile` from the extension, which let `cdd` write its report over a source file. The extension now refuses a YAML alias as a key at the top level or in `reporter`, with the error `X1001`.
+
 ## 0.7.1 (2026-12-27)
 
 ### Fixed
