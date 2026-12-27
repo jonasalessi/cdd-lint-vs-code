@@ -80,14 +80,43 @@ describe("readOutputFile", () => {
     }
 
     it("reads a document at the limit", () => {
-      expect(readOutputFile(textWithAliases(50))).toEqual({ kind: "set" });
+      expect(readOutputFile(textWithAliases(20))).toEqual({ kind: "set" });
     });
 
     it("gives unparsable with the limit for a document above it", () => {
-      expect(readOutputFile(textWithAliases(51))).toEqual({
+      expect(readOutputFile(textWithAliases(21))).toEqual({
         kind: "unparsable",
-        reason: expect.stringMatching(/^The file has more than 50 aliases/) as string,
+        reason: expect.stringMatching(/^The file has more than 20 aliases/) as string,
       });
     });
+
+    // Each level merges the level before it several times, so the work grows with a power of the
+    // levels. The parser refuses such a document when it has few aliases.
+    it.each([
+      ["above the limit", 3, 16],
+      ["at the limit", 2, 10],
+    ])("refuses nested merge keys %s", { timeout: 2_000 }, (_case, merges, levels) => {
+      const chain = Array.from({ length: levels }, (_, index) => {
+        const sources = Array.from({ length: merges }, () => `*a${index}`).join(", ");
+        return `a${index + 1}: &a${index + 1} {<<: [${sources}]}\n`;
+      });
+
+      expect(readOutputFile(`a0: &a0 {k: 1}\n${chain.join("")}`).kind).toBe("unparsable");
+    });
+  });
+
+  // It took more than 10 seconds when each key that is a collection became a string.
+  it("reads keys that are nested collections in a short time", { timeout: 2_000 }, () => {
+    const key = `${"? ".repeat(300)}[${"1,".repeat(6_000)}1]\n`;
+
+    expect(readOutputFile(`${key}---\nreporter:\n  outputFile: report.json\n`)).toEqual({
+      kind: "set",
+    });
+  });
+
+  it("gives unparsable for a reporter key that is a collection", () => {
+    expect(readOutputFile("reporter:\n  ? [outputFile]\n  : report.json\n").kind).toBe(
+      "unparsable",
+    );
   });
 });
