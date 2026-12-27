@@ -29,8 +29,8 @@ A code that starts with `X` is a problem of the extension, and is on this page. 
 
 **Configuration file is not valid**
 
-- **Cause:** `cdd.config.yaml` is not valid YAML, has a `reporter` key that `cdd` does not accept, or cannot be read. The message has the reason and, for a YAML error, the line.
-- **Fix:** select `Open Configuration`, correct the file and save it. The extension then analyzes the visible files again.
+- **Cause:** `cdd.config.yaml` is not valid YAML, has a `reporter` key that `cdd` does not accept, is larger than 64 KiB, has more than 50 YAML aliases (`*name`), or cannot be read. The message has the reason and, for a YAML error, the line.
+- **Fix:** select `Open Configuration`, correct the file and save it. The extension then analyzes the visible files again. If the file is too large, shorten it, for example by removing comments or by replacing many patterns with one. If it has too many aliases, replace some of them with their values. These limits are of the extension, not of `cdd`: a file above them can block VS Code while the extension reads it.
 
 ### X1002
 
