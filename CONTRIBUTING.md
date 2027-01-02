@@ -126,7 +126,7 @@ This method tests the same VSIX file that a release publishes.
 ```sh
 npm run build
 npm run package
-code --install-extension cdd-lint-vscode-0.7.1.vsix --force
+code --install-extension cdd-lint-vscode-0.8.0.vsix --force
 ```
 
 Then run `Developer: Reload Window`. To remove the extension:
